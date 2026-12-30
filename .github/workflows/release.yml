@@ -1,0 +1,25 @@
+name: release
+
+# Tag v1.2.3 to publish: builds ruvelo-errors.zip and attaches it to
+# the GitHub release.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the plugin
+        run: bash bin/build-zip.sh
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: build/ruvelo-errors.zip
+          generate_release_notes: true

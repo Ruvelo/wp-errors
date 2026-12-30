@@ -1,0 +1,385 @@
+# Copyright (C) 2026 Ruvelo
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Ruvelo Errors 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ruvelo-errors\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-30T21:38:56+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: ruvelo-errors\n"
+
+#. Plugin Name of the plugin
+#: ruvelo-errors.php
+msgid "Ruvelo Errors"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: ruvelo-errors.php
+msgid "https://github.com/Ruvelo/wp-errors"
+msgstr ""
+
+#. Description of the plugin
+#: ruvelo-errors.php
+msgid "Error tracking inside your WordPress site: PHP errors grouped by where they come from, with the trace, the request and the plugin or theme at fault. Your own database, no service, no JavaScript build."
+msgstr ""
+
+#. Author of the plugin
+#: ruvelo-errors.php
+msgid "Ruvelo"
+msgstr ""
+
+#. Author URI of the plugin
+#: ruvelo-errors.php
+msgid "https://github.com/Ruvelo"
+msgstr ""
+
+#: src/Admin/Page.php:47
+#: src/Admin/Page.php:56
+#: src/Admin/Page.php:131
+#: src/Admin/Page.php:157
+msgid "Errors"
+msgstr ""
+
+#: src/Admin/Page.php:68
+msgid "Sorry, you are not allowed to access this page."
+msgstr ""
+
+#: src/Admin/Page.php:131
+msgid "This error no longer exists: it was deleted or pruned."
+msgstr ""
+
+#: src/Admin/Page.php:132
+#: views/show.php:26
+msgid "All errors"
+msgstr ""
+
+#: src/Admin/Page.php:151
+#: views/show.php:24
+msgid "Open"
+msgstr ""
+
+#: src/Admin/Page.php:152
+#: views/show.php:24
+#: views/show.php:95
+msgid "Resolved"
+msgstr ""
+
+#: src/Admin/Page.php:153
+#: views/show.php:24
+msgid "Ignored"
+msgstr ""
+
+#: src/Admin/Page.php:154
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/Page.php:235
+msgid "Test error from Ruvelo Errors: capture, storage and alerts work."
+msgstr ""
+
+#. translators: %s: plugin name and version
+#: src/Admin/Page.php:255
+#, php-format
+msgid "Plugin: %s"
+msgstr ""
+
+#. translators: %s: must-use plugin name
+#: src/Admin/Page.php:257
+#, php-format
+msgid "Must-use plugin: %s"
+msgstr ""
+
+#. translators: %s: theme name and version
+#: src/Admin/Page.php:259
+#, php-format
+msgid "Theme: %s"
+msgstr ""
+
+#: src/Admin/Page.php:260
+msgid "WordPress core"
+msgstr ""
+
+#: src/Admin/Page.php:261
+msgid "Unknown source"
+msgstr ""
+
+#. translators: %s: human-readable time difference
+#: src/Admin/Page.php:274
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#: src/Admin/Page.php:284
+msgid "Delete this error and its occurrences?"
+msgstr ""
+
+#: src/Admin/Page.php:336
+msgid "Sorry, you are not allowed to do that."
+msgstr ""
+
+#: src/Notifier.php:84
+msgid "Error came back"
+msgstr ""
+
+#: src/Notifier.php:84
+msgid "New error"
+msgstr ""
+
+#. translators: %d: number of errors
+#: src/Notifier.php:90
+#, php-format
+msgid "%d new error"
+msgid_plural "%d new errors"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Notifier.php:99
+#: views/index.php:75
+msgid "came back after being resolved"
+msgstr ""
+
+#: src/Notifier.php:99
+msgid "new"
+msgstr ""
+
+#: src/Notifier.php:106
+msgid "You get this because your address is set in Tools → Errors → Settings."
+msgstr ""
+
+#: views/index.php:23
+msgid "Error deleted."
+msgstr ""
+
+#: views/index.php:31
+#: views/index.php:61
+#: views/show.php:71
+msgid "Caused by"
+msgstr ""
+
+#: views/index.php:33
+msgid "Everything"
+msgstr ""
+
+#: views/index.php:40
+msgid "Filter"
+msgstr ""
+
+#: views/index.php:48
+msgid "No open errors. New ones show here as they happen, grouped by where they come from."
+msgstr ""
+
+#: views/index.php:50
+msgid "Nothing resolved yet. An error you resolve comes back here as open if it happens again."
+msgstr ""
+
+#: views/index.php:52
+msgid "Nothing ignored. An ignored error is still counted, but never shown as open or emailed."
+msgstr ""
+
+#: views/index.php:60
+msgid "Error"
+msgstr ""
+
+#: views/index.php:62
+#: views/show.php:91
+msgid "Events"
+msgstr ""
+
+#: views/index.php:63
+#: views/show.php:93
+msgid "Last seen"
+msgstr ""
+
+#: views/index.php:64
+#: views/show.php:92
+msgid "First seen"
+msgstr ""
+
+#: views/index.php:80
+#: views/show.php:39
+msgid "Resolve"
+msgstr ""
+
+#: views/index.php:80
+#: views/show.php:40
+msgid "Ignore"
+msgstr ""
+
+#: views/index.php:82
+#: views/show.php:42
+msgid "Reopen"
+msgstr ""
+
+#: views/index.php:103
+msgid "Resolve every open error? Any that happen again come back as open."
+msgstr ""
+
+#: views/index.php:103
+msgid "Resolve all"
+msgstr ""
+
+#: views/settings.php:20
+msgid "Settings saved."
+msgstr ""
+
+#: views/settings.php:28
+msgid "Email alerts to"
+msgstr ""
+
+#: views/settings.php:31
+msgid "For a new error, and for one that comes back after being resolved. Several addresses separated by commas; empty sends none. At most six emails an hour."
+msgstr ""
+
+#: views/settings.php:35
+msgid "Store"
+msgstr ""
+
+#: views/settings.php:38
+msgid "Errors and warnings (recommended)"
+msgstr ""
+
+#: views/settings.php:39
+msgid "Also notices"
+msgstr ""
+
+#: views/settings.php:40
+msgid "Also deprecation notices (many, on most sites)"
+msgstr ""
+
+#: views/settings.php:42
+msgid "Fatal errors and uncaught exceptions are always stored. Errors silenced with @ never are."
+msgstr ""
+
+#: views/settings.php:46
+msgid "Keep for"
+msgstr ""
+
+#: views/settings.php:48
+msgid "days"
+msgstr ""
+
+#: views/settings.php:49
+msgid "Occurrences older than this are deleted daily, and so are resolved or ignored errors not seen since. The latest 20 occurrences of each error are kept."
+msgstr ""
+
+#: views/settings.php:53
+msgid "Early capture"
+msgstr ""
+
+#: views/settings.php:56
+msgid "On: errors are caught from before the other plugins load."
+msgstr ""
+
+#: views/settings.php:58
+msgid "Try again to add the small must-use plugin that catches errors while the other plugins load"
+msgstr ""
+
+#: views/settings.php:59
+msgid "Off: the mu-plugins folder could not be written. Errors are still caught once this plugin has loaded."
+msgstr ""
+
+#: views/settings.php:67
+msgid "Check it works"
+msgstr ""
+
+#: views/settings.php:68
+msgid "Stores a test error, as if it had happened, and emails it to the addresses above."
+msgstr ""
+
+#: views/settings.php:72
+msgid "Send a test error"
+msgstr ""
+
+#: views/settings.php:74
+msgid "No email address is set, so no email is sent."
+msgstr ""
+
+#: views/show.php:44
+msgid "Delete"
+msgstr ""
+
+#: views/show.php:52
+msgid "No occurrence kept: an ignored error is only counted, and older ones are pruned."
+msgstr ""
+
+#: views/show.php:54
+msgid "Stack trace"
+msgstr ""
+
+#: views/show.php:56
+msgid "PHP gives no trace for this kind of error: only the file and line above."
+msgstr ""
+
+#: views/show.php:80
+msgid "Form fields"
+msgstr ""
+
+#: views/show.php:88
+msgid "This error"
+msgstr ""
+
+#: views/show.php:90
+msgid "Status"
+msgstr ""
+
+#: views/show.php:98
+msgid "Came back"
+msgstr ""
+
+#: views/show.php:105
+msgid "This occurrence"
+msgstr ""
+
+#: views/show.php:107
+msgid "Where"
+msgstr ""
+
+#: views/show.php:108
+msgid "Page"
+msgstr ""
+
+#: views/show.php:109
+msgid "Command"
+msgstr ""
+
+#: views/show.php:110
+msgid "From"
+msgstr ""
+
+#: views/show.php:111
+msgid "User"
+msgstr ""
+
+#: views/show.php:118
+msgid "Not signed in"
+msgstr ""
+
+#: views/show.php:122
+msgid "Browser"
+msgstr ""
+
+#: views/show.php:123
+msgid "Version"
+msgstr ""
+
+#: views/show.php:124
+msgid "WordPress"
+msgstr ""
+
+#: views/show.php:125
+msgid "PHP"
+msgstr ""
+
+#: views/show.php:127
+msgid "Times in this request"
+msgstr ""
+
+#: views/show.php:135
+msgid "Latest occurrences"
+msgstr ""

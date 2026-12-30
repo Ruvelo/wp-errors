@@ -1,0 +1,14 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        ".wp",
+        "build",
+        "vendor",
+        "bin",
+        "views"
+    ],
+    "rules": {
+        "declare_strict_types": true,
+        "phpdoc_align": false
+    }
+}
