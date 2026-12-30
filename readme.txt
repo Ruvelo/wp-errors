@@ -1,5 +1,5 @@
 === Ruvelo Errors ===
-Contributors: ruvelo
+Contributors: francoisbultez
 Tags: errors, error tracking, debug, php errors, monitoring
 Requires at least: 7.0
 Tested up to: 7.2
