@@ -111,6 +111,12 @@ final class Store
   KEY day (day)
 ) {$charset};");
 
+        // Errors recorded before the counts existed get their days from the occurrences kept, so their trend isn't blank.
+        if ($wpdb->get_var("SELECT COUNT(*) FROM {$counts}") === '0') { // phpcs:ignore WordPress.DB
+            $occurrences = self::occurrences();
+            $wpdb->query("INSERT INTO {$counts} (issue_id, day, count) SELECT issue_id, DATE(created_at), COUNT(*) FROM {$occurrences} GROUP BY issue_id, DATE(created_at)"); // phpcs:ignore WordPress.DB
+        }
+
         update_option('ruvelo_errors_schema', self::SCHEMA, true);
     }
 

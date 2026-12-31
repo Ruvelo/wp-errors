@@ -91,13 +91,41 @@ final class PagesTest extends TestCase
 
         $html = $this->render(['issue' => $id]);
 
-        $this->assertStringContainsString('<h1 class="errors-title">Warning', $html);
+        $this->assertStringContainsString('<h1 class="errors-title">Undefined array key &quot;total&quot;</h1>', $html, 'the headline is what went wrong');
+        $this->assertStringContainsString('<span class="errors-type">Warning</span> in <code>Shop\\Cart-&gt;total()</code>', $html, 'and where, in the code');
+        $this->assertStringNotContainsString('errors-message-box', $html, 'a short message is not repeated');
         $this->assertStringContainsString('Last 30 days', $html);
         $this->assertSame(30, substr_count($html, '<i '), 'one bar a day for 30 days');
         $this->assertStringContainsString('class="errors-frames"', $html);
         $this->assertStringContainsString('frames in WordPress and other plugins', $html);
         $this->assertStringContainsString('data-copy="errors-markdown"', $html);
         $this->assertStringContainsString('### Warning: Undefined array key "total"', html_entity_decode($html));
+    }
+
+    public function test_a_resolved_error_says_what_resolved_means(): void
+    {
+        $recorder = new Recorder;
+        $this->warning($recorder);
+        $recorder->flush();
+        $id = (int) $this->issues()[0]->id;
+        Store::setStatus($id, Store::RESOLVED);
+
+        $html = $this->render(['issue' => $id]);
+
+        $this->assertStringContainsString('class="errors-status errors-resolved">Resolved on', $html);
+        $this->assertStringContainsString('it reopens as Back again', $html);
+    }
+
+    public function test_a_long_message_is_cut_in_the_headline_and_kept_whole_below(): void
+    {
+        $recorder = new Recorder;
+        $this->warning($recorder, 'shop', str_repeat('word ', 60));
+        $recorder->flush();
+
+        $html = $this->render(['issue' => (int) $this->issues()[0]->id]);
+
+        $this->assertStringContainsString('…</h1>', $html);
+        $this->assertStringContainsString('errors-message-box', $html);
     }
 
     public function test_markdown_names_the_plugin_and_keeps_formatting_out(): void
