@@ -114,6 +114,22 @@ final class PagesTest extends TestCase
         $this->assertStringContainsString("```\nBad *value* in `field`\n```", $markdown);
     }
 
+    public function test_markdown_says_when_the_source_is_unknown(): void
+    {
+        $recorder = new Recorder;
+        $this->warning($recorder);
+        $recorder->flush();
+        $issue = $this->issues()[0];
+        $issue->source_type = 'other';
+        $issue->source_name = '';
+        $issue->source_slug = '';
+
+        $markdown = Markdown::for($issue, null);
+
+        $this->assertStringContainsString('unknown source', $markdown);
+        $this->assertStringNotContainsString('****', $markdown);
+    }
+
     public function test_deleting_an_error_takes_its_counts_too(): void
     {
         global $wpdb;

@@ -74,6 +74,10 @@ final class Markdown
         $name = $issue->source_name !== '' ? $issue->source_name : $issue->source_slug;
         $kind = ['plugin' => 'plugin', 'mu-plugin' => 'must-use plugin', 'theme' => 'theme', 'core' => 'WordPress core'][$issue->source_type] ?? $issue->source_type;
 
+        if ($name === '' && $issue->source_type !== 'core') {
+            return 'unknown source';
+        }
+
         return $issue->source_type === 'core' ? $kind : $kind.' **'.self::inline($name).'**'.($issue->source_version !== '' ? ' '.$issue->source_version : '');
     }
 

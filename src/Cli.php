@@ -43,7 +43,7 @@ final class Cli
      * ---
      *
      * [--format=<format>]
-     * : table, json, csv, yaml or count.
+     * : table, json, csv, yaml, ids or count.
      * ---
      * default: table
      * ---
@@ -81,7 +81,13 @@ final class Cli
             'last_seen' => $issue->last_seen,
         ], $rows);
 
-        \WP_CLI\Utils\format_items($assoc['format'] ?? 'table', $items, ['id', 'status', 'type', 'message', 'caused_by', 'count', 'last_seen']);
+        $format = $assoc['format'] ?? 'table';
+
+        if ($format === 'ids') {
+            $items = array_column($items, 'id');
+        }
+
+        \WP_CLI\Utils\format_items($format, $items, ['id', 'status', 'type', 'message', 'caused_by', 'count', 'last_seen']);
     }
 
     /**
