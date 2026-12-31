@@ -2,20 +2,21 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Ruvelo Errors 0.1.0\n"
+"Project-Id-Version: Ruvelo Errors 0.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ruvelo-errors\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-30T21:38:56+00:00\n"
+"POT-Creation-Date: 2026-12-31T15:44:49+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ruvelo-errors\n"
 
 #. Plugin Name of the plugin
 #: ruvelo-errors.php
+#: src/Health.php:91
 msgid "Ruvelo Errors"
 msgstr ""
 
@@ -39,88 +40,189 @@ msgstr ""
 msgid "https://github.com/Ruvelo"
 msgstr ""
 
-#: src/Admin/Page.php:47
-#: src/Admin/Page.php:56
-#: src/Admin/Page.php:131
-#: src/Admin/Page.php:157
+#: src/Admin/Page.php:55
+#: src/Admin/Page.php:81
+#: src/Admin/Page.php:122
+#: src/Health.php:114
 msgid "Errors"
 msgstr ""
 
-#: src/Admin/Page.php:68
+#: src/Admin/Page.php:69
+msgid "Copied"
+msgstr ""
+
+#: src/Admin/Page.php:70
+msgid "Delete this error and its occurrences?"
+msgstr ""
+
+#: src/Admin/Page.php:71
+msgid "Resolve every open error? Any that happen again come back as open."
+msgstr ""
+
+#: src/Admin/Page.php:93
 msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
-#: src/Admin/Page.php:131
-msgid "This error no longer exists: it was deleted or pruned."
+#: src/Admin/Page.php:124
+#: views/show.php:25
+msgid "← All errors"
 msgstr ""
 
-#: src/Admin/Page.php:132
-#: views/show.php:26
-msgid "All errors"
-msgstr ""
-
-#: src/Admin/Page.php:151
-#: views/show.php:24
-msgid "Open"
-msgstr ""
-
-#: src/Admin/Page.php:152
-#: views/show.php:24
-#: views/show.php:95
-msgid "Resolved"
-msgstr ""
-
-#: src/Admin/Page.php:153
-#: views/show.php:24
-msgid "Ignored"
-msgstr ""
-
-#: src/Admin/Page.php:154
+#: src/Admin/Page.php:125
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/Page.php:235
+#: src/Admin/Page.php:186
+msgid "This error no longer exists: it was deleted or pruned."
+msgstr ""
+
+#: src/Admin/Page.php:272
 msgid "Test error from Ruvelo Errors: capture, storage and alerts work."
 msgstr ""
 
 #. translators: %s: plugin name and version
-#: src/Admin/Page.php:255
+#: src/Admin/Page.php:289
 #, php-format
 msgid "Plugin: %s"
 msgstr ""
 
 #. translators: %s: must-use plugin name
-#: src/Admin/Page.php:257
+#: src/Admin/Page.php:291
 #, php-format
 msgid "Must-use plugin: %s"
 msgstr ""
 
 #. translators: %s: theme name and version
-#: src/Admin/Page.php:259
+#: src/Admin/Page.php:293
 #, php-format
 msgid "Theme: %s"
 msgstr ""
 
-#: src/Admin/Page.php:260
+#: src/Admin/Page.php:294
 msgid "WordPress core"
 msgstr ""
 
-#: src/Admin/Page.php:261
+#: src/Admin/Page.php:295
 msgid "Unknown source"
 msgstr ""
 
-#. translators: %s: human-readable time difference
-#: src/Admin/Page.php:274
+#. translators: %s: how long ago, such as "3 minutes", already in the site's language
+#: src/Admin/Page.php:308
 #, php-format
+msgctxt "time"
 msgid "%s ago"
 msgstr ""
 
-#: src/Admin/Page.php:284
-msgid "Delete this error and its occurrences?"
+#: src/Admin/Page.php:385
+msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
-#: src/Admin/Page.php:336
-msgid "Sorry, you are not allowed to do that."
+#: src/Health.php:27
+#: src/Health.php:38
+msgid "Errors are recorded"
+msgstr ""
+
+#: src/Health.php:28
+#: src/Health.php:62
+msgid "Error alerts can be sent"
+msgstr ""
+
+#: src/Health.php:39
+msgid "Ruvelo Errors records PHP errors, warnings and fatal errors, and names the plugin or theme they come from."
+msgstr ""
+
+#: src/Health.php:43
+msgid "Ruvelo Errors is turned off"
+msgstr ""
+
+#: src/Health.php:43
+msgid "RUVELO_ERRORS_DISABLED is set in wp-config.php, so nothing is recorded."
+msgstr ""
+
+#: src/Health.php:47
+msgid "Ruvelo Errors cannot store errors"
+msgstr ""
+
+#: src/Health.php:47
+msgid "Its tables are missing or out of date. Deactivate and activate the plugin to create them; if that fails, the database user may not be allowed to create tables."
+msgstr ""
+
+#: src/Health.php:51
+msgid "Errors are recorded, but not while plugins load"
+msgstr ""
+
+#: src/Health.php:51
+msgid "Its small must-use plugin could not be written to wp-content/mu-plugins, so errors that happen before Ruvelo Errors loads are missed. Make that folder writable, then try again in Tools → Errors → Settings."
+msgstr ""
+
+#: src/Health.php:63
+msgid "New errors, and errors that come back after being resolved, are emailed from WP-Cron."
+msgstr ""
+
+#: src/Health.php:66
+msgid "No one is emailed about new errors"
+msgstr ""
+
+#: src/Health.php:66
+msgid "No address is set for alerts. Errors are still recorded in Tools → Errors."
+msgstr ""
+
+#: src/Health.php:75
+msgid "Error alerts are waiting"
+msgstr ""
+
+#: src/Health.php:75
+msgid "Some alerts have waited more than three hours, or their hourly retry is not scheduled: WP-Cron may not be running, or the site cannot send email."
+msgstr ""
+
+#: src/Health.php:93
+#: views/show.php:137
+msgid "Version"
+msgstr ""
+
+#: src/Health.php:94
+msgid "Tables"
+msgstr ""
+
+#: src/Health.php:95
+#: views/settings.php:53
+msgid "Early capture"
+msgstr ""
+
+#: src/Health.php:95
+msgid "On"
+msgstr ""
+
+#: src/Health.php:95
+msgid "Off"
+msgstr ""
+
+#: src/Health.php:96
+msgid "Stores"
+msgstr ""
+
+#: src/Health.php:97
+msgid "Keeps for (days)"
+msgstr ""
+
+#: src/Health.php:98
+msgid "Alert recipients"
+msgstr ""
+
+#: src/Health.php:99
+msgid "Open errors"
+msgstr ""
+
+#: src/Health.php:100
+msgid "Resolved errors"
+msgstr ""
+
+#: src/Health.php:101
+msgid "Ignored errors"
+msgstr ""
+
+#: src/Health.php:116
+msgid "Open Tools → Errors"
 msgstr ""
 
 #: src/Notifier.php:84
@@ -140,7 +242,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Notifier.php:99
-#: views/index.php:75
 msgid "came back after being resolved"
 msgstr ""
 
@@ -152,76 +253,152 @@ msgstr ""
 msgid "You get this because your address is set in Tools → Errors → Settings."
 msgstr ""
 
-#: views/index.php:23
+#: views/badge.php:13
+msgid "Back again"
+msgstr ""
+
+#: views/badge.php:15
+#: views/index.php:34
+#: views/show.php:61
+msgid "Resolved"
+msgstr ""
+
+#: views/badge.php:17
+#: views/index.php:35
+msgid "Ignored"
+msgstr ""
+
+#: views/index.php:29
 msgid "Error deleted."
 msgstr ""
 
-#: views/index.php:31
+#: views/index.php:33
+msgid "Open"
+msgstr ""
+
+#: views/index.php:36
+msgid "All"
+msgstr ""
+
+#: views/index.php:38
+msgid "Last 24 hours"
+msgstr ""
+
+#: views/index.php:38
+msgid "Last 7 days"
+msgstr ""
+
+#: views/index.php:38
+#: views/show.php:64
+msgid "Last 30 days"
+msgstr ""
+
+#: views/index.php:42
+msgid "Status"
+msgstr ""
+
+#: views/index.php:53
+msgid "Search errors, messages, files"
+msgstr ""
+
+#: views/index.php:53
+msgid "Search errors"
+msgstr ""
+
+#: views/index.php:54
+msgid "Seen in"
+msgstr ""
+
+#: views/index.php:55
+msgid "Any time"
+msgstr ""
+
 #: views/index.php:61
-#: views/show.php:71
+#: views/show.php:87
 msgid "Caused by"
 msgstr ""
 
-#: views/index.php:33
-msgid "Everything"
+#: views/index.php:62
+msgid "Any plugin or theme"
 msgstr ""
 
-#: views/index.php:40
+#: views/index.php:68
 msgid "Filter"
 msgstr ""
 
-#: views/index.php:48
+#: views/index.php:71
+msgid "Sort:"
+msgstr ""
+
+#: views/index.php:72
+msgid "latest"
+msgstr ""
+
+#: views/index.php:73
+msgid "most frequent"
+msgstr ""
+
+#. translators: %s: what was searched for
+#: views/index.php:83
+#, php-format
+msgid "No error matches “%s”."
+msgstr ""
+
+#: views/index.php:85
+msgid "No error matches these filters."
+msgstr ""
+
+#: views/index.php:87
 msgid "No open errors. New ones show here as they happen, grouped by where they come from."
 msgstr ""
 
-#: views/index.php:50
-msgid "Nothing resolved yet. An error you resolve comes back here as open if it happens again."
+#: views/index.php:89
+msgid "Nothing here."
 msgstr ""
 
-#: views/index.php:52
-msgid "Nothing ignored. An ignored error is still counted, but never shown as open or emailed."
-msgstr ""
-
-#: views/index.php:60
+#: views/index.php:94
 msgid "Error"
 msgstr ""
 
-#: views/index.php:62
-#: views/show.php:91
-msgid "Events"
+#: views/index.php:94
+msgid "14 days"
 msgstr ""
 
-#: views/index.php:63
-#: views/show.php:93
+#: views/index.php:94
+msgid "Count"
+msgstr ""
+
+#: views/index.php:94
+#: views/show.php:58
 msgid "Last seen"
 msgstr ""
 
-#: views/index.php:64
-#: views/show.php:92
-msgid "First seen"
-msgstr ""
-
-#: views/index.php:80
-#: views/show.php:39
-msgid "Resolve"
-msgstr ""
-
-#: views/index.php:80
-#: views/show.php:40
-msgid "Ignore"
-msgstr ""
-
-#: views/index.php:82
-#: views/show.php:42
-msgid "Reopen"
-msgstr ""
-
+#. translators: %s: number of occurrences
 #: views/index.php:103
-msgid "Resolve every open error? Any that happen again come back as open."
+#, php-format
+msgid "%s in the last 14 days"
 msgstr ""
 
-#: views/index.php:103
+#: views/index.php:118
 msgid "Resolve all"
+msgstr ""
+
+#: views/index.php:123
+msgid "Pages"
+msgstr ""
+
+#: views/index.php:124
+msgid "← Newer"
+msgstr ""
+
+#. translators: 1: this page's number, 2: how many pages
+#: views/index.php:126
+#, php-format
+msgid "Page %1$s of %2$s"
+msgstr ""
+
+#: views/index.php:127
+msgid "Older →"
 msgstr ""
 
 #: views/settings.php:20
@@ -268,10 +445,6 @@ msgstr ""
 msgid "Occurrences older than this are deleted daily, and so are resolved or ignored errors not seen since. The latest 20 occurrences of each error are kept."
 msgstr ""
 
-#: views/settings.php:53
-msgid "Early capture"
-msgstr ""
-
 #: views/settings.php:56
 msgid "On: errors are caught from before the other plugins load."
 msgstr ""
@@ -300,86 +473,116 @@ msgstr ""
 msgid "No email address is set, so no email is sent."
 msgstr ""
 
-#: views/show.php:44
+#: views/show.php:36
+msgid "Resolve"
+msgstr ""
+
+#: views/show.php:39
+msgid "Ignore"
+msgstr ""
+
+#: views/show.php:42
+msgid "Reopen"
+msgstr ""
+
+#: views/show.php:46
+msgid "Copy as Markdown"
+msgstr ""
+
+#: views/show.php:49
 msgid "Delete"
 msgstr ""
 
-#: views/show.php:52
-msgid "No occurrence kept: an ignored error is only counted, and older ones are pruned."
-msgstr ""
-
-#: views/show.php:54
-msgid "Stack trace"
-msgstr ""
-
 #: views/show.php:56
-msgid "PHP gives no trace for this kind of error: only the file and line above."
+msgid "Occurrences"
 msgstr ""
 
-#: views/show.php:80
-msgid "Form fields"
+#: views/show.php:57
+msgid "First seen"
 msgstr ""
 
-#: views/show.php:88
-msgid "This error"
+#: views/show.php:59
+msgid "Last version"
 msgstr ""
 
-#: views/show.php:90
-msgid "Status"
-msgstr ""
-
-#: views/show.php:98
+#: views/show.php:60
 msgid "Came back"
 msgstr ""
 
-#: views/show.php:105
-msgid "This occurrence"
+#. translators: %s: number of occurrences
+#: views/show.php:66
+#, php-format
+msgid "%s occurrences in the last 30 days"
 msgstr ""
 
-#: views/show.php:107
-msgid "Where"
+#: views/show.php:69
+msgid "No occurrence kept: an ignored error is only counted, and older ones are pruned."
 msgstr ""
 
-#: views/show.php:108
-msgid "Page"
+#: views/show.php:77
+msgid "Occurrence"
 msgstr ""
 
-#: views/show.php:109
+#: views/show.php:79
+msgid "Latest occurrences"
+msgstr ""
+
+#: views/show.php:96
+msgid "Stack trace"
+msgstr ""
+
+#: views/show.php:98
+msgid "PHP gives no trace for this kind of error: only the file and line above."
+msgstr ""
+
+#. translators: %s: number of frames
+#: views/show.php:120
+#, php-format
+msgid "%s frame in WordPress and other plugins"
+msgid_plural "%s frames in WordPress and other plugins"
+msgstr[0] ""
+msgstr[1] ""
+
+#: views/show.php:128
+msgid "Details"
+msgstr ""
+
+#: views/show.php:132
+msgid "Ran from"
+msgstr ""
+
+#: views/show.php:133
+msgid "Request"
+msgstr ""
+
+#: views/show.php:134
 msgid "Command"
 msgstr ""
 
-#: views/show.php:110
-msgid "From"
+#: views/show.php:135
+msgid "Referrer"
 msgstr ""
 
-#: views/show.php:111
-msgid "User"
-msgstr ""
-
-#: views/show.php:118
-msgid "Not signed in"
-msgstr ""
-
-#: views/show.php:122
+#: views/show.php:136
 msgid "Browser"
 msgstr ""
 
-#: views/show.php:123
-msgid "Version"
+#: views/show.php:138
+msgid "Versions"
 msgstr ""
 
-#: views/show.php:124
-msgid "WordPress"
-msgstr ""
-
-#: views/show.php:125
-msgid "PHP"
-msgstr ""
-
-#: views/show.php:127
+#: views/show.php:139
 msgid "Times in this request"
 msgstr ""
 
-#: views/show.php:135
-msgid "Latest occurrences"
+#: views/show.php:142
+msgid "User"
+msgstr ""
+
+#: views/show.php:143
+msgid "Not signed in"
+msgstr ""
+
+#: views/show.php:151
+msgid "Form fields"
 msgstr ""

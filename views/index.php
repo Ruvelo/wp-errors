@@ -1,13 +1,19 @@
 <?php
 /**
- * The list of issues for one status.
+ * The list: tabs, search and filters, and the errors with their 14-day trend.
  *
  * @var string $status
+ * @var string $search
+ * @var string $sort
+ * @var string $period
  * @var string $source
- * @var int $total
  * @var int $paged
+ * @var int $pages
+ * @var array<string, int> $counts
+ * @var array<string, string> $keep
  * @var list<object> $rows
  * @var list<object> $sources
+ * @var array<int, array<string, int>> $trends
  */
 
 use Ruvelo\WP\Errors\Admin\Page;
@@ -18,101 +24,107 @@ defined('ABSPATH') || exit;
 // Included from inside a method: these variables are local to it, not globals.
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
-// phpcs:disable WordPress.Security.NonceVerification.Recommended
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 if (isset($_GET['deleted'])) {
     echo '<div class="notice notice-success is-dismissible"><p>'.esc_html__('Error deleted.', 'ruvelo-errors').'</p></div>';
 }
-// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+$statusTabs = [
+    Store::OPEN => __('Open', 'ruvelo-errors'),
+    Store::RESOLVED => __('Resolved', 'ruvelo-errors'),
+    Store::IGNORED => __('Ignored', 'ruvelo-errors'),
+    Store::ALL => __('All', 'ruvelo-errors'),
+];
+$periods = ['24h' => __('Last 24 hours', 'ruvelo-errors'), '7d' => __('Last 7 days', 'ruvelo-errors'), '30d' => __('Last 30 days', 'ruvelo-errors')];
+$filtered = $period !== '' || $source !== '';
+$here = $status === Store::OPEN ? '' : $status;
 ?>
-<?php if ($sources !== [] && count($sources) > 1) : ?>
-    <form method="get" style="margin:12px 0">
+<ul class="errors-tabs" aria-label="<?php esc_attr_e('Status', 'ruvelo-errors'); ?>">
+    <?php foreach ($statusTabs as $value => $label) : ?>
+        <li><a href="<?php echo esc_url(Page::url(['tab' => $value === Store::OPEN ? '' : $value] + $keep)); ?>" <?php echo $status === $value ? 'aria-current="page"' : ''; ?>><?php echo esc_html($label); ?> <span class="errors-muted"><?php echo esc_html(number_format_i18n($value === Store::ALL ? array_sum($counts) : ($counts[$value] ?? 0))); ?></span></a></li>
+    <?php endforeach; ?>
+</ul>
+
+<div class="errors-toolbar">
+    <form method="get" role="search" class="errors-filters">
         <input type="hidden" name="page" value="<?php echo esc_attr(Page::SLUG); ?>">
-        <input type="hidden" name="tab" value="<?php echo esc_attr($status); ?>">
-        <label for="re-source" class="screen-reader-text"><?php esc_html_e('Caused by', 'ruvelo-errors'); ?></label>
-        <select id="re-source" name="source" onchange="this.form.submit()">
-            <option value=""><?php esc_html_e('Everything', 'ruvelo-errors'); ?></option>
-            <?php foreach ($sources as $group) : $key = $group->source_type.':'.$group->source_slug; ?>
-                <option value="<?php echo esc_attr($key); ?>" <?php selected($source, $key); ?>>
-                    <?php echo esc_html(Page::sourceLabel((object) ['source_type' => $group->source_type, 'source_slug' => $group->source_slug, 'source_name' => (string) $group->source_name, 'source_version' => '']).' ('.number_format_i18n((int) $group->issues).')'); ?>
-                </option>
+        <?php if ($here !== '') : ?><input type="hidden" name="tab" value="<?php echo esc_attr($here); ?>"><?php endif; ?>
+        <?php if ($sort !== 'last') : ?><input type="hidden" name="sort" value="<?php echo esc_attr($sort); ?>"><?php endif; ?>
+        <input type="search" name="q" value="<?php echo esc_attr($search); ?>" placeholder="<?php esc_attr_e('Search errors, messages, files', 'ruvelo-errors'); ?>" aria-label="<?php esc_attr_e('Search errors', 'ruvelo-errors'); ?>">
+        <select name="period" aria-label="<?php esc_attr_e('Seen in', 'ruvelo-errors'); ?>" data-submit>
+            <option value=""><?php esc_html_e('Any time', 'ruvelo-errors'); ?></option>
+            <?php foreach ($periods as $value => $label) : ?>
+                <option value="<?php echo esc_attr($value); ?>" <?php selected($period, $value); ?>><?php echo esc_html($label); ?></option>
             <?php endforeach; ?>
         </select>
-        <noscript><button class="button"><?php esc_html_e('Filter', 'ruvelo-errors'); ?></button></noscript>
-    </form>
-<?php endif; ?>
-
-<?php if ($rows === []) : ?>
-    <p style="margin-top:16px">
-        <?php
-        if ($status === Store::OPEN) {
-            esc_html_e('No open errors. New ones show here as they happen, grouped by where they come from.', 'ruvelo-errors');
-        } elseif ($status === Store::RESOLVED) {
-            esc_html_e('Nothing resolved yet. An error you resolve comes back here as open if it happens again.', 'ruvelo-errors');
-        } else {
-            esc_html_e('Nothing ignored. An ignored error is still counted, but never shown as open or emailed.', 'ruvelo-errors');
-        }
-        ?>
-    </p>
-<?php else : ?>
-    <table class="widefat striped" style="margin-top:12px">
-        <thead>
-            <tr>
-                <th scope="col"><?php esc_html_e('Error', 'ruvelo-errors'); ?></th>
-                <th scope="col" style="width:22%"><?php esc_html_e('Caused by', 'ruvelo-errors'); ?></th>
-                <th scope="col" style="width:7%"><?php esc_html_e('Events', 'ruvelo-errors'); ?></th>
-                <th scope="col" style="width:11%"><?php esc_html_e('Last seen', 'ruvelo-errors'); ?></th>
-                <th scope="col" style="width:11%"><?php esc_html_e('First seen', 'ruvelo-errors'); ?></th>
-            </tr>
-        </thead>
-        <tbody>
-        <?php foreach ($rows as $issue) : ?>
-            <tr>
-                <td>
-                    <a class="re-msg" href="<?php echo esc_url(Page::url(['issue' => (int) $issue->id])); ?>"><?php echo esc_html(wp_html_excerpt((string) $issue->message, 200, '…')); ?></a>
-                    <span class="re-type<?php echo in_array($issue->type, ['Warning', 'Notice', 'Deprecated'], true) ? '' : ' is-fatal'; ?>"><?php echo esc_html((string) $issue->type); ?></span>
-                    <span class="re-where"><?php echo esc_html($issue->file.($issue->line ? ':'.$issue->line : '')); ?></span>
-                    <?php if ($issue->regressed_at !== null && $status === Store::OPEN) : ?>
-                        <span class="re-came">· <?php esc_html_e('came back after being resolved', 'ruvelo-errors'); ?></span>
-                    <?php endif; ?>
-                    <div class="row-actions">
-                        <?php
-                        if ($status === Store::OPEN) {
-                            echo Page::button((int) $issue->id, Store::RESOLVED, __('Resolve', 'ruvelo-errors'), 'button-link').' | '.Page::button((int) $issue->id, Store::IGNORED, __('Ignore', 'ruvelo-errors'), 'button-link'); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
-                        } else {
-                            echo Page::button((int) $issue->id, Store::OPEN, __('Reopen', 'ruvelo-errors'), 'button-link'); // phpcs:ignore WordPress.Security.EscapeOutput
-                        }
-                        ?>
-                    </div>
-                </td>
-                <td><?php echo esc_html(Page::sourceLabel($issue)); ?></td>
-                <td><?php echo esc_html(number_format_i18n((int) $issue->occurrences)); ?></td>
-                <td><?php echo wp_kses(Page::when($issue->last_seen), Page::TIME_TAGS); ?></td>
-                <td><?php echo wp_kses(Page::when($issue->first_seen), Page::TIME_TAGS); ?></td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-
-    <div class="tablenav bottom">
-        <?php if ($status === Store::OPEN && $source === '') : ?>
-            <div class="alignleft actions">
-                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                    <?php wp_nonce_field('ruvelo_errors_status'); ?>
-                    <input type="hidden" name="action" value="ruvelo_errors_status">
-                    <input type="hidden" name="to" value="resolve-all">
-                    <button type="submit" class="button" onclick="return confirm('<?php echo esc_js(__('Resolve every open error? Any that happen again come back as open.', 'ruvelo-errors')); ?>')"><?php esc_html_e('Resolve all', 'ruvelo-errors'); ?></button>
-                </form>
-            </div>
+        <?php if (count($sources) > 1 || $source !== '') : ?>
+            <select name="source" aria-label="<?php esc_attr_e('Caused by', 'ruvelo-errors'); ?>" data-submit>
+                <option value=""><?php esc_html_e('Any plugin or theme', 'ruvelo-errors'); ?></option>
+                <?php foreach ($sources as $group) : $key = $group->source_type.':'.$group->source_slug; ?>
+                    <option value="<?php echo esc_attr($key); ?>" <?php selected($source, $key); ?>><?php echo esc_html(Page::sourceLabel((object) ['source_type' => (string) $group->source_type, 'source_slug' => (string) $group->source_slug, 'source_name' => (string) $group->source_name, 'source_version' => ''])); ?></option>
+                <?php endforeach; ?>
+            </select>
         <?php endif; ?>
-        <div class="tablenav-pages">
+        <noscript><button type="submit" class="button"><?php esc_html_e('Filter', 'ruvelo-errors'); ?></button></noscript>
+    </form>
+    <span class="errors-muted">
+        <?php esc_html_e('Sort:', 'ruvelo-errors'); ?>
+        <a href="<?php echo esc_url(Page::url(['tab' => $here, 'sort' => ''] + $keep)); ?>" <?php echo $sort === 'last' ? 'aria-current="true"' : ''; ?>><?php esc_html_e('latest', 'ruvelo-errors'); ?></a> ·
+        <a href="<?php echo esc_url(Page::url(['tab' => $here, 'sort' => 'count'] + $keep)); ?>" <?php echo $sort === 'count' ? 'aria-current="true"' : ''; ?>><?php esc_html_e('most frequent', 'ruvelo-errors'); ?></a>
+    </span>
+</div>
+
+<div class="errors-list">
+    <?php if ($rows === []) : ?>
+        <p class="errors-empty">
             <?php
-            echo wp_kses_post((string) paginate_links([
-                'base' => add_query_arg('paged', '%#%'),
-                'format' => '',
-                'current' => $paged,
-                'total' => (int) ceil($total / 50),
-            ]));
+            if ($search !== '') {
+                /* translators: %s: what was searched for */
+                echo esc_html(sprintf(__('No error matches “%s”.', 'ruvelo-errors'), $search));
+            } elseif ($filtered) {
+                esc_html_e('No error matches these filters.', 'ruvelo-errors');
+            } elseif ($status === Store::OPEN) {
+                esc_html_e('No open errors. New ones show here as they happen, grouped by where they come from.', 'ruvelo-errors');
+            } else {
+                esc_html_e('Nothing here.', 'ruvelo-errors');
+            }
             ?>
-        </div>
-    </div>
-<?php endif; ?>
+        </p>
+    <?php else : ?>
+        <div class="errors-row errors-head" aria-hidden="true"><span><?php esc_html_e('Error', 'ruvelo-errors'); ?></span><span class="errors-trendcell"><?php esc_html_e('14 days', 'ruvelo-errors'); ?></span><span class="errors-count"><?php esc_html_e('Count', 'ruvelo-errors'); ?></span><span class="errors-seen"><?php esc_html_e('Last seen', 'ruvelo-errors'); ?></span></div>
+        <?php foreach ($rows as $issue) : $series = $trends[(int) $issue->id] ?? []; ?>
+            <a class="errors-row" href="<?php echo esc_url(Page::url(['issue' => (int) $issue->id])); ?>">
+                <span class="errors-what">
+                    <strong><?php echo esc_html((string) $issue->type); ?><?php require __DIR__.'/badge.php'; ?></strong>
+                    <span class="errors-message"><?php echo esc_html((string) $issue->message); ?></span>
+                    <span class="errors-where"><span class="errors-source"><?php echo esc_html(Page::sourceLabel($issue)); ?></span> · <?php echo esc_html($issue->file.((int) $issue->line > 0 ? ':'.$issue->line : '')); ?></span>
+                </span>
+                <?php /* translators: %s: number of occurrences */ ?>
+                <span class="errors-spark errors-trendcell" aria-label="<?php echo esc_attr(sprintf(__('%s in the last 14 days', 'ruvelo-errors'), number_format_i18n(array_sum($series)))); ?>"><?php echo wp_kses(Page::bars($series, 12), Page::BAR_TAGS); ?></span>
+                <span class="errors-count"><?php echo esc_html(number_format_i18n((int) $issue->occurrences)); ?></span>
+                <span class="errors-seen"><?php echo wp_kses(Page::when($issue->last_seen), Page::TIME_TAGS); ?></span>
+            </a>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</div>
+
+<div class="errors-after">
+    <span>
+        <?php if ($status === Store::OPEN && $rows !== [] && ! $filtered && $search === '') : ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" data-confirm="resolveAll">
+                <?php wp_nonce_field('ruvelo_errors_status'); ?>
+                <input type="hidden" name="action" value="ruvelo_errors_status">
+                <input type="hidden" name="to" value="resolve-all">
+                <button type="submit" class="button"><?php esc_html_e('Resolve all', 'ruvelo-errors'); ?></button>
+            </form>
+        <?php endif; ?>
+    </span>
+    <?php if ($pages > 1) : ?>
+        <nav class="errors-pages" aria-label="<?php esc_attr_e('Pages', 'ruvelo-errors'); ?>">
+            <?php if ($paged > 1) : ?><a href="<?php echo esc_url(Page::url(['tab' => $here, 'paged' => $paged - 1] + $keep)); ?>"><?php esc_html_e('← Newer', 'ruvelo-errors'); ?></a><?php endif; ?>
+            <?php /* translators: 1: this page's number, 2: how many pages */ ?>
+            <span class="errors-muted"><?php echo esc_html(sprintf(__('Page %1$s of %2$s', 'ruvelo-errors'), number_format_i18n($paged), number_format_i18n($pages))); ?></span>
+            <?php if ($paged < $pages) : ?><a href="<?php echo esc_url(Page::url(['tab' => $here, 'paged' => $paged + 1] + $keep)); ?>"><?php esc_html_e('Older →', 'ruvelo-errors'); ?></a><?php endif; ?>
+        </nav>
+    <?php endif; ?>
+</div>

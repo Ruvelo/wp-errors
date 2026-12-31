@@ -102,11 +102,31 @@ final class Recorder
 
         foreach ($reports as $report) {
             $event = $store->write($report);
-            $notify = $notify || in_array($event, ['created', 'regressed'], true);
+
+            if ($event === 'created' || $event === 'regressed') {
+                $notify = true;
+                self::announce($event, $store->lastIssue, $report);
+            }
         }
 
         if ($notify) {
             Notifier::schedule();
+        }
+    }
+
+    /**
+     * The ruvelo_errors_issue_created and _regressed actions, with the issue's
+     * id and the report. A listener that fails is left out: it can't cost
+     * the next report, or the page.
+     *
+     * @param  array<string, mixed>  $report
+     */
+    private static function announce(string $event, int $id, array $report): void
+    {
+        try {
+            do_action('ruvelo_errors_issue_'.$event, $id, $report);
+        } catch (\Throwable) {
+            // Not ours to report: it would be recorded while recording.
         }
     }
 

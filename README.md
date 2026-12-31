@@ -33,6 +33,8 @@ The WordPress sibling of [ruvelo/laravel-errors](https://github.com/Ruvelo/larav
 - **The request**: the page, admin screen, AJAX action, REST route, cron run or WP-CLI command, and who was signed in.
 - **Fatal errors too**, including the ones that show "There has been a critical error on this website".
 - **Email alerts** for a new error and for one that comes back after you resolved it. Sent from WP-Cron, never from the page that failed, several in one email, at most six an hour.
+- **Trends, search and filters**: each error's last 14 days in the list and 30 days on its page; search, by time, by plugin or theme, most frequent first.
+- **Copy as Markdown** for an issue tracker or a chat, **WP-CLI** commands and a **Site Health** check.
 - **Resolve, ignore, reopen.** A resolved error that happens again comes back as open; an ignored one is only counted.
 - **Caught early**: a small must-use loader starts tracking before the other plugins load.
 - **Light**: nothing on the page visitors see, no JavaScript. A page with errors writes once, as it ends. Old occurrences are deleted daily.
@@ -78,10 +80,22 @@ In `wp-config.php`:
 | Hook | Type | |
 |---|---|---|
 | `ruvelo_errors_redact` | filter | The words that mark a field, header, query parameter or message part as secret |
+| `ruvelo_errors_issue_created`, `ruvelo_errors_issue_regressed` | action | A new error, or one that came back: its id and the report |
+| `ruvelo_errors_issue_resolved`, `ruvelo_errors_issue_ignored`, `ruvelo_errors_issue_reopened` | action | The error's id |
+
+### WP-CLI
+
+```
+wp ruvelo-errors list [--status=open|resolved|ignored|all] [--source=<slug>] [--format=table|json|csv]
+wp ruvelo-errors show <id> [--format=markdown|json]
+wp ruvelo-errors resolve|ignore|reopen <id>...
+wp ruvelo-errors test      # store a test error, emailed like a real one
+wp ruvelo-errors prune     # what the daily clean-up does, now
+```
 
 ### Storage
 
-Two tables, `{prefix}ruvelo_errors_issues` (one row per error) and `{prefix}ruvelo_errors_occurrences` (the latest 20 of each), and a few options (`ruvelo_errors_*`, not autoloaded). Two scheduled events: the daily prune and an hourly alert retry. Deactivating removes the loader and the events; uninstalling also drops the tables and the options.
+Three tables, `{prefix}ruvelo_errors_issues` (one row per error), `{prefix}ruvelo_errors_occurrences` (the latest 20 of each) and `{prefix}ruvelo_errors_counts` (occurrences a day, kept at least a month for the trends), and a few options (`ruvelo_errors_*`, not autoloaded). Two scheduled events: the daily prune and an hourly alert retry. Deactivating removes the loader and the events; uninstalling also drops the tables and the options.
 
 ## Contributing
 

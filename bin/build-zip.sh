@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 out=build/ruvelo-errors
 rm -rf build && mkdir -p "$out"
 cp ruvelo-errors.php uninstall.php readme.txt LICENSE "$out/"
-cp -R src views languages "$out/"
+cp -R assets src views languages "$out/"
 if command -v zip >/dev/null; then
     (cd build && zip -qr ruvelo-errors.zip ruvelo-errors)
 else

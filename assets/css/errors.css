@@ -1,0 +1,138 @@
+/*
+ * Tools → Errors. The same pages as Ruvelo Errors for Laravel, in the
+ * admin's own colours: the accent follows the user's admin colour scheme.
+ * Every rule is inside .ruvelo-errors, so nothing reaches the rest of wp-admin.
+ */
+.ruvelo-errors {
+	--errors-bg: #fff;
+	--errors-subtle: #f6f7f7;
+	--errors-muted: #f0f0f1;
+	--errors-line: #dcdcde;
+	--errors-ink: #1d2327;
+	--errors-text-2: #50575e;
+	--errors-text-3: #646970;
+	--errors-accent: var(--wp-admin-theme-color, #2271b1);
+	--errors-accent-soft: color-mix(in srgb, var(--errors-accent) 10%, #fff);
+	--errors-on-accent: #fff;
+	--errors-bad: #b32d2e;
+	--errors-bad-soft: #fcf0f1;
+	--errors-ok: #007017;
+	--errors-ok-soft: #edfaef;
+	--errors-radius: 6px;
+	--errors-radius-lg: 10px;
+	--errors-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+	max-width: 1120px;
+	color: var(--errors-ink);
+}
+
+.ruvelo-errors .errors-mono { font-family: var(--errors-mono); font-size: 12.5px; }
+.ruvelo-errors .errors-muted { color: var(--errors-text-3); }
+.ruvelo-errors h2 { font-size: 14px; margin: 28px 0 10px; }
+
+/* Title row */
+.ruvelo-errors .errors-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ruvelo-errors .errors-top h1 { padding-bottom: 0; }
+.ruvelo-errors .errors-back { margin: 8px 0 4px; }
+.ruvelo-errors h1.errors-title { font-size: 24px; font-weight: 600; line-height: 1.3; margin: 2px 0 6px; padding: 0; overflow-wrap: anywhere; }
+.ruvelo-errors .errors-eyebrow { margin: 14px 0 0; color: var(--errors-text-2); }
+.ruvelo-errors .errors-eyebrow .errors-badge { margin-left: 6px; }
+.ruvelo-errors .errors-eyebrow code { background: none; padding: 0; font-family: var(--errors-mono); font-size: 13px; color: var(--errors-ink); }
+.ruvelo-errors .errors-type { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 999px; background: var(--errors-bad-soft); color: var(--errors-bad); }
+.ruvelo-errors .errors-status { margin: 14px 0 0; padding: 9px 14px; border-radius: var(--errors-radius); }
+.ruvelo-errors .errors-context { margin: -4px 0 10px; color: var(--errors-text-2); overflow-wrap: anywhere; }
+
+/* Tabs and toolbar */
+.ruvelo-errors .errors-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; padding: 0; list-style: none; }
+.ruvelo-errors .errors-tabs li { margin: 0; }
+.ruvelo-errors .errors-tabs a { display: inline-block; padding: 4px 12px; border-radius: 999px; color: var(--errors-text-2); background: var(--errors-bg); border: 1px solid var(--errors-line); text-decoration: none; }
+.ruvelo-errors .errors-tabs a[aria-current="page"] { background: var(--errors-accent); border-color: var(--errors-accent); color: var(--errors-on-accent); }
+.ruvelo-errors .errors-tabs a[aria-current="page"] .errors-muted { color: inherit; opacity: .8; }
+.ruvelo-errors .errors-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ruvelo-errors .errors-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ruvelo-errors .errors-filters input[type="search"] { min-width: 260px; }
+.ruvelo-errors .errors-toolbar a[aria-current="true"] { font-weight: 600; color: var(--errors-ink); text-decoration: none; }
+
+/* Rounder controls than wp-admin's own, like the tabs */
+.ruvelo-errors .button { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
+.ruvelo-errors input[type="search"], .ruvelo-errors select { border-radius: var(--errors-radius); }
+
+/* The list */
+.ruvelo-errors .errors-list { background: var(--errors-bg); border: 1px solid var(--errors-line); border-radius: var(--errors-radius-lg); overflow: hidden; }
+.ruvelo-errors .errors-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 76px 110px; gap: 16px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--errors-line); color: inherit; text-decoration: none; }
+.ruvelo-errors .errors-row:first-child { border-top: 0; }
+.ruvelo-errors a.errors-row:hover { background: var(--errors-subtle); }
+.ruvelo-errors a.errors-row:focus { box-shadow: inset 0 0 0 2px var(--errors-accent); outline: 0; }
+.ruvelo-errors .errors-row.errors-head { font-size: 12px; color: var(--errors-text-3); background: var(--errors-subtle); padding-top: 7px; padding-bottom: 7px; }
+.ruvelo-errors .errors-what { min-width: 0; }
+.ruvelo-errors .errors-what strong { display: block; font-size: 14px; font-weight: 600; }
+.ruvelo-errors .errors-message { display: block; color: var(--errors-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ruvelo-errors .errors-where { display: block; color: var(--errors-text-3); font-family: var(--errors-mono); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ruvelo-errors .errors-source { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 500; color: var(--errors-text-2); }
+.ruvelo-errors .errors-count { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ruvelo-errors .errors-seen { text-align: right; color: var(--errors-text-3); }
+.ruvelo-errors .errors-empty { margin: 0; padding: 48px 16px; text-align: center; color: var(--errors-text-3); }
+.ruvelo-errors .errors-after { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+.ruvelo-errors .errors-pages { display: flex; gap: 14px; align-items: center; }
+
+/* Trends: --p is each bar's height */
+.ruvelo-errors .errors-spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.ruvelo-errors .errors-spark i, .ruvelo-errors .errors-trend i { flex: 1; height: var(--p, 4%); background: var(--errors-accent); border-radius: 1px; min-height: 1px; }
+.ruvelo-errors .errors-spark i { opacity: .85; }
+.ruvelo-errors .errors-trend { display: flex; align-items: flex-end; gap: 3px; height: 54px; }
+.ruvelo-errors .errors-trend i { border-radius: 2px; min-height: 2px; }
+.ruvelo-errors .errors-spark i.errors-zero, .ruvelo-errors .errors-trend i.errors-zero { background: var(--errors-line); opacity: 1; }
+
+/* Badges */
+.ruvelo-errors .errors-badge { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 999px; margin-left: 8px; vertical-align: 1px; }
+.ruvelo-errors .errors-regressed { background: var(--errors-bad-soft); color: var(--errors-bad); }
+.ruvelo-errors .errors-resolved { background: var(--errors-ok-soft); color: var(--errors-ok); }
+.ruvelo-errors .errors-ignored { background: var(--errors-muted); color: var(--errors-text-3); }
+
+/* One error */
+.ruvelo-errors .errors-message-box { background: var(--errors-bg); border: 1px solid var(--errors-line); border-radius: var(--errors-radius); padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; font-size: 14px; }
+.ruvelo-errors .errors-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.ruvelo-errors .errors-actions form { margin: 0; }
+.ruvelo-errors .errors-actions .errors-delete { color: var(--errors-bad); margin-left: 6px; }
+.ruvelo-errors .errors-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 18px 0; }
+.ruvelo-errors .errors-facts div { background: var(--errors-bg); border: 1px solid var(--errors-line); border-radius: var(--errors-radius-lg); padding: 14px 16px; }
+.ruvelo-errors .errors-facts dt { font-size: 13px; color: var(--errors-text-3); }
+.ruvelo-errors .errors-facts dd { margin: 4px 0 0; font-size: 22px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ruvelo-errors .errors-facts dd.errors-mono { font-size: 20px; }
+.ruvelo-errors .errors-facts small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--errors-text-3); }
+.ruvelo-errors .errors-occurrences { display: flex; flex-wrap: wrap; gap: 6px; }
+.ruvelo-errors .errors-occurrences a { font-size: 12.5px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--errors-line); background: var(--errors-bg); color: var(--errors-text-2); text-decoration: none; }
+.ruvelo-errors .errors-occurrences a[aria-current="true"] { background: var(--errors-accent-soft); border-color: var(--errors-accent); color: var(--errors-accent); }
+.ruvelo-errors .errors-chain { list-style: none; margin: 0; padding: 0; }
+.ruvelo-errors .errors-chain li { margin: 0 0 14px; }
+.ruvelo-errors .errors-chain .errors-message-box { margin-top: 6px; }
+
+/* Stack trace */
+.ruvelo-errors .errors-frames { background: var(--errors-bg); border: 1px solid var(--errors-line); border-radius: var(--errors-radius-lg); overflow: hidden; }
+.ruvelo-errors .errors-frame { border-top: 1px solid var(--errors-line); }
+.ruvelo-errors .errors-frames > .errors-frame:first-child { border-top: 0; }
+.ruvelo-errors .errors-frame summary, .ruvelo-errors .errors-frame .errors-line { display: flex; gap: 12px; justify-content: space-between; padding: 8px 14px; list-style: none; }
+.ruvelo-errors .errors-frame summary { cursor: pointer; }
+.ruvelo-errors .errors-frame summary::-webkit-details-marker { display: none; }
+.ruvelo-errors .errors-fn { font-family: var(--errors-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.ruvelo-errors .errors-loc { font-family: var(--errors-mono); font-size: 12px; color: var(--errors-text-3); text-align: right; overflow-wrap: anywhere; }
+.ruvelo-errors .errors-app .errors-fn { font-weight: 600; }
+.ruvelo-errors .errors-vendor { background: var(--errors-subtle); }
+.ruvelo-errors .errors-vendor-group > summary { padding: 6px 14px; font-size: 12.5px; color: var(--errors-text-3); cursor: pointer; border-top: 1px solid var(--errors-line); background: var(--errors-subtle); }
+.ruvelo-errors .errors-frames > .errors-vendor-group:first-child > summary { border-top: 0; }
+.ruvelo-errors pre.errors-code { margin: 0; padding: 8px 0; background: var(--errors-subtle); border-top: 1px solid var(--errors-line); overflow-x: auto; font-family: var(--errors-mono); font-size: 12.5px; line-height: 1.6; }
+.ruvelo-errors pre.errors-code span { display: block; padding: 0 14px; }
+.ruvelo-errors pre.errors-code span.errors-hit { background: var(--errors-bad-soft); }
+.ruvelo-errors pre.errors-code b { display: inline-block; width: 4ch; margin-right: 1.5ch; color: var(--errors-text-3); font-weight: 400; text-align: right; user-select: none; }
+
+/* Details */
+.ruvelo-errors table.errors-kv { width: 100%; border-collapse: collapse; }
+.ruvelo-errors table.errors-kv tr { border-top: 1px solid var(--errors-line); }
+.ruvelo-errors table.errors-kv th { text-align: left; font-weight: 400; color: var(--errors-text-3); padding: 6px 12px 6px 0; vertical-align: top; width: 170px; }
+.ruvelo-errors table.errors-kv td { padding: 6px 0; font-family: var(--errors-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+
+@media (max-width: 782px) {
+	.ruvelo-errors .errors-row { grid-template-columns: minmax(0, 1fr) 64px; }
+	.ruvelo-errors .errors-trendcell, .ruvelo-errors .errors-seen { display: none; }
+	.ruvelo-errors .errors-filters input[type="search"] { min-width: 0; width: 100%; }
+	.ruvelo-errors table.errors-kv th { width: 110px; }
+}

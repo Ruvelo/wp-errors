@@ -20,6 +20,23 @@ final class Plugin
         add_action(Notifier::HOOK, [Notifier::class, 'send']);
         add_action(Notifier::HOURLY, [Notifier::class, 'send']);
         add_action(self::PRUNE_HOOK, static fn () => Store::prune(self::days()));
+        add_filter('site_status_tests', [Health::class, 'tests']);
+        add_filter('debug_information', [Health::class, 'info']);
+
+        // A new table layout is put in place by the first request, whatever it is:
+        // until then nothing could be recorded, and an automatic update may see no admin for days.
+        // On a network that's each site, the first time it's visited: a network
+        // activation only sets up the site it was made from.
+        if (get_option('ruvelo_errors_schema') !== Store::SCHEMA) {
+            add_action('init', [self::class, 'setUp']);
+        }
+
+        // A site deleted from the network takes its errors with it.
+        add_filter('wpmu_drop_tables', [self::class, 'siteTables'], 10, 2);
+
+        if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
+            \WP_CLI::add_command('ruvelo-errors', Cli::class);
+        }
 
         if (is_admin()) {
             add_action('admin_init', [self::class, 'upgrade']);
@@ -29,8 +46,14 @@ final class Plugin
 
     public static function activate(): void
     {
-        Store::install();
+        self::setUp();
         self::writeLoader();
+    }
+
+    /** This site's tables and its daily and hourly events. */
+    public static function setUp(): void
+    {
+        Store::install();
 
         if (! wp_next_scheduled(self::PRUNE_HOOK)) {
             wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', self::PRUNE_HOOK);
@@ -42,9 +65,14 @@ final class Plugin
         }
     }
 
-    public static function deactivate(): void
+    public static function deactivate(bool $networkWide = false): void
     {
-        self::removeLoader();
+        // On a network the loader is shared, and other sites may still have the plugin
+        // on: it stays until the plugin is deleted. It does nothing where it's off.
+        if (! is_multisite()) {
+            self::removeLoader();
+        }
+
         wp_clear_scheduled_hook(self::PRUNE_HOOK);
         wp_clear_scheduled_hook(Notifier::HOOK);
         wp_clear_scheduled_hook(Notifier::HOURLY);
@@ -54,7 +82,7 @@ final class Plugin
     public static function upgrade(): void
     {
         if (get_option('ruvelo_errors_schema') !== Store::SCHEMA) {
-            Store::install();
+            self::setUp();
         }
 
         // A loader written by another version is brought up to date.
@@ -66,6 +94,23 @@ final class Plugin
             update_option('ruvelo_errors_loader_tried', RUVELO_ERRORS_VERSION, false);
             self::writeLoader();
         }
+    }
+
+    /**
+     * @param  list<string>  $tables
+     * @return list<string>
+     */
+    public static function siteTables(array $tables, int $siteId): array
+    {
+        global $wpdb;
+
+        $prefix = $wpdb->get_blog_prefix($siteId);
+
+        foreach (['ruvelo_errors_counts', 'ruvelo_errors_occurrences', 'ruvelo_errors_issues'] as $table) {
+            $tables[] = $prefix.$table;
+        }
+
+        return $tables;
     }
 
     public static function days(): int
