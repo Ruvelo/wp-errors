@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-0.2.0: the pages and tools of Ruvelo Errors for Laravel. One more table (daily counts), created by the first request after the update.
+## [0.2.0] - 2026-12-31
+
+The pages and tools of Ruvelo Errors for Laravel. One more table (daily counts), created by the first request after the update.
 
 ### Added
 
@@ -34,7 +36,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.0]
 
-First version, not released yet.
+First version, not released on its own: 0.2.0 is the first release.
 
 ### Added
 
@@ -48,3 +50,6 @@ First version, not released yet.
 - Daily pruning (30 days by default), a rate limit (`RUVELO_ERRORS_RATE_LIMIT`, 300 writes a minute), `RUVELO_ERRORS_DISABLED` and `RUVELO_ERRORS_LEVEL`.
 - An early must-use loader, so errors while the other plugins load are caught too. It checks the plugin is there before calling it, and is rewritten when the plugin updates.
 - Works alongside other error handlers: each is called as before, and PHP logs what it would have.
+
+[Unreleased]: https://github.com/Ruvelo/wp-errors/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Ruvelo/wp-errors/releases/tag/v0.2.0

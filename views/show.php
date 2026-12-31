@@ -25,7 +25,8 @@ $issueId = (int) $issue->id;
 // The headline is what went wrong: the message's first line. The whole of it, when longer, is in the box below.
 $message = trim((string) $issue->message);
 $headline = trim(strtok($message, "\n") ?: $message);
-$headline = mb_strlen($headline) > 160 ? mb_substr($headline, 0, 159).'…' : $headline;
+// A long one is cut at a word, around 100 characters, so the headline stays a headline.
+$headline = mb_strlen($headline) > 100 ? rtrim(preg_replace('/\s+\S*$/u', '', mb_substr($headline, 0, 100)) ?: mb_substr($headline, 0, 99), ' ,.:;(').'…' : $headline;
 
 // Where in the code: the first function of the plugin or theme at fault, as Sentry's "culprit".
 $culprit = '';
