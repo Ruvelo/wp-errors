@@ -4,7 +4,7 @@ Tags: errors, error tracking, debug, php errors, monitoring
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -43,9 +43,17 @@ Everything stays in your own database. Nothing is sent anywhere except the alert
 * `RUVELO_ERRORS_LEVEL` – `'errors'` (the default: errors and warnings), `'notices'`, or `'all'` (with deprecations).
 * `RUVELO_ERRORS_RATE_LIMIT` – the most errors written a minute, 300 by default; `0` for no limit.
 
-= Filters =
+= Filters and actions =
 
 * `ruvelo_errors_redact` – the words that mark a field, header or query parameter as secret.
+* `ruvelo_errors_issue_created`, `ruvelo_errors_issue_regressed` – a new error, or one that came back, with its id and the report.
+* `ruvelo_errors_issue_resolved`, `ruvelo_errors_issue_ignored`, `ruvelo_errors_issue_reopened` – with the error's id.
+
+= WP-CLI =
+
+* `wp ruvelo-errors list [--status=all] [--source=<slug>] [--format=json]`
+* `wp ruvelo-errors show <id> [--format=json]` – as Markdown by default.
+* `wp ruvelo-errors resolve|ignore|reopen <id>...`, `wp ruvelo-errors test`, `wp ruvelo-errors prune`
 
 == Frequently Asked Questions ==
 
@@ -66,6 +74,16 @@ Fatal errors, uncaught exceptions, warnings and recoverable errors. Notices and 
 Its tables, settings, scheduled events and its must-use loader are deleted with it.
 
 == Changelog ==
+
+= 0.2.0 =
+* Each error's last 14 days as bars in the list, and its last 30 days on its page.
+* Search, an All tab, filters by time and by plugin or theme, and sorting by most frequent.
+* The error page as in Ruvelo Errors for Laravel: its numbers, the occurrences to pick from, the trace with WordPress's own frames folded away, and Copy as Markdown.
+* "Back again" on an error that came back after being resolved.
+* Actions for your own code: ruvelo_errors_issue_created, _regressed, _resolved, _ignored and _reopened.
+* WP-CLI: wp ruvelo-errors list, show, resolve, ignore, reopen, test and prune.
+* Site Health checks that errors are recorded and alerts can go, and lists the settings.
+* After an update that changes the tables, the first request of any kind brings them up to date, so recording never waits for an admin to visit.
 
 = 0.1.0 =
 * First version: PHP errors, warnings, uncaught exceptions and fatal errors grouped by where they come from, the plugin or theme at fault, trace with code, request, resolve/ignore/reopen, email alerts, pruning.

@@ -10,14 +10,14 @@ use Ruvelo\WP\Errors\Store;
 
 defined('ABSPATH') || exit;
 
-// The plugin's own two tables: no WordPress API reads or writes them, and
+// The plugin's own tables: no WordPress API reads or writes them, and
 // their names come from $wpdb->prefix, never from input.
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 /**
- * Tools → Errors: the issues, one issue with its trace and request, and
- * the settings. WordPress's own admin styles, so it looks like the rest of
- * wp-admin, in any admin colour scheme.
+ * Tools → Errors: the list with its trends, one error with its trace and
+ * request, and the settings. The same pages as Ruvelo Errors for Laravel,
+ * in the admin's own colour scheme.
  *
  * @phpstan-import-type IssueRow from Store
  */
@@ -28,11 +28,19 @@ final class Page
     /** What when() prints, for wp_kses(). */
     public const TIME_TAGS = ['time' => ['datetime' => true, 'title' => true]];
 
+    /** What bars() prints, for wp_kses(). */
+    public const BAR_TAGS = ['i' => ['class' => true, 'style' => true, 'title' => true]];
+
     private const PER_PAGE = 50;
+
+    private const PERIODS = ['24h' => DAY_IN_SECONDS, '7d' => 7 * DAY_IN_SECONDS, '30d' => 30 * DAY_IN_SECONDS];
+
+    private static string $hook = '';
 
     public static function register(): void
     {
         add_action('admin_menu', [self::class, 'menu']);
+        add_action('admin_enqueue_scripts', [self::class, 'assets']);
         add_action('admin_post_ruvelo_errors_status', [self::class, 'status']);
         add_action('admin_post_ruvelo_errors_settings', [self::class, 'settings']);
         add_action('admin_post_ruvelo_errors_test', [self::class, 'test']);
@@ -44,7 +52,24 @@ final class Page
         $open = self::openCount();
         $badge = $open > 0 ? ' <span class="awaiting-mod count-'.$open.'"><span class="pending-count">'.number_format_i18n($open).'</span></span>' : '';
 
-        add_management_page(__('Errors', 'ruvelo-errors'), __('Errors', 'ruvelo-errors').$badge, 'manage_options', self::SLUG, [self::class, 'render']);
+        self::$hook = (string) add_management_page(__('Errors', 'ruvelo-errors'), __('Errors', 'ruvelo-errors').$badge, 'manage_options', self::SLUG, [self::class, 'render']);
+    }
+
+    /** The pages' styles and their small script, on these pages only. */
+    public static function assets(string $hook): void
+    {
+        if ($hook === '' || $hook !== self::$hook) {
+            return;
+        }
+
+        $url = plugins_url('assets/', RUVELO_ERRORS_FILE);
+        wp_enqueue_style('ruvelo-errors', $url.'css/errors.css', [], RUVELO_ERRORS_VERSION);
+        wp_enqueue_script('ruvelo-errors', $url.'js/errors.js', [], RUVELO_ERRORS_VERSION, ['in_footer' => true]);
+        wp_localize_script('ruvelo-errors', 'ruveloErrors', [
+            'copied' => __('Copied', 'ruvelo-errors'),
+            'delete' => __('Delete this error and its occurrences?', 'ruvelo-errors'),
+            'resolveAll' => __('Resolve every open error? Any that happen again come back as open.', 'ruvelo-errors'),
+        ]);
     }
 
     /**
@@ -56,10 +81,10 @@ final class Page
         return ['errors' => '<a href="'.esc_url(self::url()).'">'.esc_html__('Errors', 'ruvelo-errors').'</a>'] + $links;
     }
 
-    /** @param  array<string, string|int>  $args */
+    /** @param  array<string, string|int>  $args  Empty values are left out */
     public static function url(array $args = []): string
     {
-        return add_query_arg(['page' => self::SLUG] + $args, admin_url('tools.php'));
+        return add_query_arg(['page' => self::SLUG] + array_filter($args, static fn ($value): bool => $value !== '' && $value !== 0), admin_url('tools.php'));
     }
 
     public static function render(): void
@@ -68,54 +93,82 @@ final class Page
             wp_die(esc_html__('Sorry, you are not allowed to access this page.', 'ruvelo-errors'));
         }
 
+        if (get_option('ruvelo_errors_schema') !== Store::SCHEMA) {
+            Store::install();
+        }
+
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading which page to show
         $issue = isset($_GET['issue']) ? absint($_GET['issue']) : 0;
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : Store::OPEN;
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-        if (get_option('ruvelo_errors_schema') !== Store::SCHEMA) {
-            Store::install();
-        }
-
         echo '<div class="wrap ruvelo-errors">';
-        self::styles();
 
         if ($issue > 0) {
             self::show($issue);
         } elseif ($tab === 'settings') {
-            self::tabs('settings');
+            self::header(true);
             require dirname(__DIR__, 2).'/views/settings.php';
         } else {
-            self::index(in_array($tab, [Store::OPEN, Store::RESOLVED, Store::IGNORED], true) ? $tab : Store::OPEN);
+            self::index(in_array($tab, [Store::OPEN, Store::RESOLVED, Store::IGNORED, Store::ALL], true) ? $tab : Store::OPEN);
         }
 
         echo '</div>';
+    }
+
+    /** The title, with the way to the settings, or back from them. */
+    public static function header(bool $back = false): void
+    {
+        echo '<div class="errors-top"><h1>'.esc_html__('Errors', 'ruvelo-errors').'</h1>';
+        echo $back
+            ? '<a href="'.esc_url(self::url()).'">'.esc_html__('← All errors', 'ruvelo-errors').'</a>'
+            : '<a href="'.esc_url(self::url(['tab' => 'settings'])).'">'.esc_html__('Settings', 'ruvelo-errors').'</a>';
+        echo '</div><hr class="wp-header-end">';
     }
 
     private static function index(string $status): void
     {
         global $wpdb;
 
-        self::tabs($status);
-
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- filters of a list that changes nothing
+        $search = isset($_GET['q']) ? trim(sanitize_text_field(wp_unslash($_GET['q']))) : '';
+        $sort = isset($_GET['sort']) && $_GET['sort'] === 'count' ? 'count' : 'last';
+        $period = isset($_GET['period']) ? sanitize_key(wp_unslash($_GET['period'])) : '';
         $source = isset($_GET['source']) ? sanitize_text_field(wp_unslash($_GET['source'])) : '';
         $paged = isset($_GET['paged']) ? max(1, absint($_GET['paged'])) : 1;
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
+        $period = isset(self::PERIODS[$period]) ? $period : '';
         $issues = Store::issues();
-        $where = $wpdb->prepare('status = %s', $status);
+        $where = $status === Store::ALL ? '1=1' : $wpdb->prepare('status = %s', $status);
+
+        if ($period !== '') {
+            $where .= $wpdb->prepare(' AND last_seen >= %s', gmdate('Y-m-d H:i:s', time() - self::PERIODS[$period]));
+        }
 
         if ($source !== '' && str_contains($source, ':')) {
             [$type, $slug] = explode(':', $source, 2);
             $where .= $wpdb->prepare(' AND source_type = %s AND source_slug = %s', $type, $slug);
         }
 
-        // $where is prepared above.
-        $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$issues} WHERE {$where}");
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$issues} WHERE {$where} ORDER BY last_seen DESC LIMIT %d OFFSET %d", self::PER_PAGE, ($paged - 1) * self::PER_PAGE));
-        $sources = $wpdb->get_results($wpdb->prepare("SELECT source_type, source_slug, MAX(source_name) AS source_name, COUNT(*) AS issues FROM {$issues} WHERE status = %s GROUP BY source_type, source_slug ORDER BY issues DESC LIMIT 30", $status));
+        if ($search !== '') {
+            $like = '%'.$wpdb->esc_like($search).'%';
+            $where .= $wpdb->prepare(' AND (message LIKE %s OR type LIKE %s OR file LIKE %s OR source_name LIKE %s)', $like, $like, $like, $like);
+        }
 
+        $order = $sort === 'count' ? 'occurrences DESC, last_seen DESC' : 'last_seen DESC';
+
+        // $where is prepared above, $order is one of two literals.
+        $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$issues} WHERE {$where}");
+        /** @var list<IssueRow> $rows */
+        $rows = (array) $wpdb->get_results($wpdb->prepare("SELECT * FROM {$issues} WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d", self::PER_PAGE, ($paged - 1) * self::PER_PAGE));
+        $sources = (array) $wpdb->get_results("SELECT source_type, source_slug, MAX(source_name) AS source_name, COUNT(*) AS issues FROM {$issues} GROUP BY source_type, source_slug ORDER BY issues DESC LIMIT 30");
+        $trends = Store::daily(array_map(static fn (object $row): int => (int) $row->id, $rows), 14);
+        $counts = Store::statusCounts();
+        $pages = (int) ceil($total / self::PER_PAGE);
+        $keep = ['q' => $search, 'sort' => $sort === 'last' ? '' : $sort, 'period' => $period, 'source' => $source];
+
+        self::header();
         require dirname(__DIR__, 2).'/views/index.php';
     }
 
@@ -125,47 +178,30 @@ final class Page
 
         $issues = Store::issues();
         $occurrences = Store::occurrences();
+        /** @var IssueRow|null $issue */
         $issue = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$issues} WHERE id = %d", $id));
 
         if ($issue === null) {
-            echo '<h1>'.esc_html__('Errors', 'ruvelo-errors').'</h1><p>'.esc_html__('This error no longer exists: it was deleted or pruned.', 'ruvelo-errors').'</p>';
-            echo '<p><a href="'.esc_url(self::url()).'">&larr; '.esc_html__('All errors', 'ruvelo-errors').'</a></p>';
+            self::header(true);
+            echo '<p>'.esc_html__('This error no longer exists: it was deleted or pruned.', 'ruvelo-errors').'</p>';
 
             return;
         }
 
-        $list = $wpdb->get_results($wpdb->prepare("SELECT id, created_at, url, user_id FROM {$occurrences} WHERE issue_id = %d ORDER BY id DESC LIMIT 20", $id));
+        $list = (array) $wpdb->get_results($wpdb->prepare("SELECT id, created_at FROM {$occurrences} WHERE issue_id = %d ORDER BY id DESC LIMIT %d", $id, Store::KEEP_PER_ISSUE));
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- which occurrence to show
         $chosen = isset($_GET['occurrence']) ? absint($_GET['occurrence']) : (int) ($list[0]->id ?? 0);
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $row = $chosen > 0 ? $wpdb->get_row($wpdb->prepare("SELECT * FROM {$occurrences} WHERE id = %d AND issue_id = %d", $chosen, $id)) : null;
         $occurrence = $row === null ? null : json_decode((string) $row->data, true);
+        $occurrence = $row !== null && is_array($occurrence) ? $occurrence + ['created_at' => (string) $row->created_at] : null;
+        $trend = Store::daily([$id], 30)[$id];
+        $markdown = Markdown::for($issue, $occurrence);
 
         require dirname(__DIR__, 2).'/views/show.php';
     }
 
-    private static function tabs(string $current): void
-    {
-        $counts = self::counts();
-        $tabs = [
-            Store::OPEN => __('Open', 'ruvelo-errors'),
-            Store::RESOLVED => __('Resolved', 'ruvelo-errors'),
-            Store::IGNORED => __('Ignored', 'ruvelo-errors'),
-            'settings' => __('Settings', 'ruvelo-errors'),
-        ];
-
-        echo '<h1 class="wp-heading-inline">'.esc_html__('Errors', 'ruvelo-errors').'</h1><hr class="wp-header-end">';
-        echo '<nav class="nav-tab-wrapper">';
-
-        foreach ($tabs as $key => $label) {
-            $count = isset($counts[$key]) ? ' <span class="count">('.number_format_i18n($counts[$key]).')</span>' : '';
-            printf('<a href="%s" class="nav-tab%s">%s%s</a>', esc_url(self::url(['tab' => $key])), $key === $current ? ' nav-tab-active' : '', esc_html($label), $count); // phpcs:ignore WordPress.Security.EscapeOutput -- $count is built from a number
-        }
-
-        echo '</nav>';
-    }
-
-    /** Resolve, ignore, reopen or delete one issue, or every open one. */
+    /** Resolve, ignore, reopen or delete one issue, or resolve every open one. */
     public static function status(): void
     {
         global $wpdb;
@@ -175,32 +211,23 @@ final class Page
 
         $id = isset($_POST['issue']) ? absint($_POST['issue']) : 0;
         $to = isset($_POST['to']) ? sanitize_key(wp_unslash($_POST['to'])) : '';
-        $issues = Store::issues();
-        $now = gmdate('Y-m-d H:i:s');
 
         if ($to === 'delete' && $id > 0) {
-            $wpdb->delete(Store::occurrences(), ['issue_id' => $id], ['%d']);
-            $wpdb->delete($issues, ['id' => $id], ['%d']);
+            Store::delete($id);
             self::back(self::url(['deleted' => 1]));
         }
 
         if ($to === 'resolve-all') {
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $wpdb->query($wpdb->prepare("UPDATE {$issues} SET status = %s, resolved_at = %s WHERE status = %s", Store::RESOLVED, $now, Store::OPEN));
-            self::back(self::url(['done' => 'resolved']));
+            $issues = Store::issues();
+
+            foreach ((array) $wpdb->get_col($wpdb->prepare("SELECT id FROM {$issues} WHERE status = %s", Store::OPEN)) as $open) {
+                Store::setStatus((int) $open, Store::RESOLVED);
+            }
+
+            self::back(self::url());
         }
 
-        $fields = match ($to) {
-            Store::RESOLVED => ['status' => Store::RESOLVED, 'resolved_at' => $now],
-            Store::IGNORED => ['status' => Store::IGNORED, 'notify' => 0],
-            Store::OPEN => ['status' => Store::OPEN, 'resolved_at' => null],
-            default => null,
-        };
-
-        if ($fields !== null && $id > 0) {
-            $wpdb->update($issues, $fields, ['id' => $id]);
-        }
-
+        Store::setStatus($id, $to);
         self::back(wp_get_referer() ?: self::url(['issue' => $id]));
     }
 
@@ -231,17 +258,24 @@ final class Page
         check_admin_referer('ruvelo_errors_test');
         self::authorise();
 
+        $id = self::storeTestError();
+
+        self::back($id > 0 ? self::url(['issue' => $id]) : self::url(['tab' => 'settings']));
+    }
+
+    /** Stores the test error now, and gives its issue's id (0 if it wasn't stored). */
+    public static function storeTestError(): int
+    {
+        global $wpdb;
+
         $recorder = Recorder::instance();
         $recorder->exception(new \RuntimeException(__('Test error from Ruvelo Errors: capture, storage and alerts work.', 'ruvelo-errors')));
         $fingerprint = array_key_first($recorder->pending());
         $recorder->flush();
 
-        global $wpdb;
         $issues = Store::issues();
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $id = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$issues} WHERE fingerprint = %s", (string) $fingerprint));
 
-        self::back($id > 0 ? self::url(['issue' => $id]) : self::url(['tab' => 'settings']));
+        return (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$issues} WHERE fingerprint = %s", (string) $fingerprint));
     }
 
     /** @param  IssueRow  $issue  A row of the issues table */
@@ -270,42 +304,58 @@ final class Page
         }
 
         $time = (int) strtotime($gmt.' UTC');
-        /* translators: %s: human-readable time difference */
-        $ago = sprintf(__('%s ago', 'ruvelo-errors'), human_time_diff($time));
+        /* translators: %s: how long ago, such as "3 minutes", already in the site's language */
+        $ago = sprintf(_x('%s ago', 'time', 'ruvelo-errors'), human_time_diff($time));
+        $exact = self::date($gmt);
 
-        $exact = wp_date(get_option('date_format').' '.get_option('time_format'), $time);
+        // human_time_diff() speaks the site's language; "ago" is ours. Until it's translated
+        // into that language, show the date WordPress writes, rather than half a phrase in each.
+        if (! is_textdomain_loaded('ruvelo-errors') && ! str_starts_with(determine_locale(), 'en')) {
+            [$ago, $exact] = [$exact, human_time_diff($time)];
+        }
 
-        return '<time datetime="'.esc_attr(gmdate('c', $time)).'"'.(is_string($exact) ? ' title="'.esc_attr($exact).'"' : '').'>'.esc_html($ago).'</time>';
+        return '<time datetime="'.esc_attr(gmdate('c', $time)).'"'.($exact !== '' ? ' title="'.esc_attr($exact).'"' : '').'>'.esc_html($ago).'</time>';
     }
 
-    /** A button that changes an issue's status. */
+    /** A stored UTC time, in the site's timezone and format. */
+    public static function date(?string $gmt, string $format = ''): string
+    {
+        if ($gmt === null || $gmt === '') {
+            return '';
+        }
+
+        $date = wp_date($format !== '' ? $format : get_option('date_format').' '.get_option('time_format'), (int) strtotime($gmt.' UTC'));
+
+        return is_string($date) ? $date : '';
+    }
+
+    /** A form button that changes an issue's status. */
     public static function button(int $id, string $to, string $label, string $class = 'button'): string
     {
-        $confirm = $to === 'delete' ? ' onclick="return confirm(\''.esc_js(__('Delete this error and its occurrences?', 'ruvelo-errors')).'\')"' : '';
-
-        return '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="ruvelo-errors-inline">'
+        return '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"'.($to === 'delete' ? ' data-confirm="delete"' : '').'>'
             .wp_nonce_field('ruvelo_errors_status', '_wpnonce', true, false)
             .'<input type="hidden" name="action" value="ruvelo_errors_status">'
             .'<input type="hidden" name="issue" value="'.esc_attr((string) $id).'">'
             .'<input type="hidden" name="to" value="'.esc_attr($to).'">'
-            .'<button type="submit" class="'.esc_attr($class).'"'.$confirm.'>'.esc_html($label).'</button></form>';
+            .'<button type="submit" class="'.esc_attr($class).'">'.esc_html($label).'</button></form>';
     }
 
-    /** @return array<string, int> */
-    private static function counts(): array
+    /**
+     * Bars for a series of counts, each as tall as its share of the highest.
+     *
+     * @param  array<string, int>  $series  Y-m-d => count
+     */
+    public static function bars(array $series, int $least): string
     {
-        global $wpdb;
+        $peak = max(1, ...array_values($series));
+        $html = '';
 
-        $issues = Store::issues();
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $rows = $wpdb->get_results("SELECT status, COUNT(*) AS n FROM {$issues} GROUP BY status");
-        $counts = [];
-
-        foreach ((array) $rows as $row) {
-            $counts[(string) $row->status] = (int) $row->n;
+        foreach ($series as $day => $n) {
+            $height = $n === 0 ? 4 : max($least, (int) round($n / $peak * 100));
+            $html .= '<i'.($n === 0 ? ' class="errors-zero"' : '').' style="--p:'.$height.'%" title="'.esc_attr(self::date($day.' 12:00:00', (string) get_option('date_format')).': '.number_format_i18n($n)).'"></i>';
         }
 
-        return $counts;
+        return $html;
     }
 
     private static function openCount(): int
@@ -321,7 +371,6 @@ final class Page
         if ($count === false) {
             $issues = Store::issues();
             $suppressed = $wpdb->suppress_errors(true);
-            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$issues} WHERE status = %s", Store::OPEN));
             $wpdb->suppress_errors($suppressed);
             wp_cache_set('open', $count, 'ruvelo_errors', MINUTE_IN_SECONDS);
@@ -343,34 +392,5 @@ final class Page
     {
         wp_safe_redirect($url);
         exit;
-    }
-
-    /** A few rules on top of wp-admin's own, scoped to this page. */
-    private static function styles(): void
-    {
-        echo '<style>
-.ruvelo-errors-inline{display:inline}
-.ruvelo-errors .re-msg{display:block;font-weight:600;word-break:break-word}
-.ruvelo-errors .re-where{color:#646970;font-size:12px;word-break:break-all}
-.ruvelo-errors .re-type{display:inline-block;font-size:11px;line-height:1.6;padding:0 6px;border-radius:3px;background:#f0f0f1;color:#1d2327;margin-right:4px}
-.ruvelo-errors .re-type.is-fatal{background:#fcf0f1;color:#8a2424}
-.ruvelo-errors .re-came{color:#996800;font-size:12px}
-.ruvelo-errors .re-frames{list-style:none;margin:0;padding:0;border:1px solid #c3c4c7;background:#fff}
-.ruvelo-errors .re-frames li{margin:0;padding:6px 10px;border-top:1px solid #f0f0f1;font-family:Consolas,Monaco,monospace;font-size:12px;word-break:break-all}
-.ruvelo-errors .re-frames li:first-child{border-top:0}
-.ruvelo-errors .re-frames li.is-own{background:#f6f7f7}
-.ruvelo-errors .re-frames li:not(.is-own){color:#646970}
-.ruvelo-errors .re-code{margin:6px 0 0;padding:6px 0;background:#1d2327;color:#f0f0f1;overflow:auto;white-space:pre;font-size:12px;line-height:1.5}
-.ruvelo-errors .re-code span{display:block;padding:0 10px}
-.ruvelo-errors .re-code span.is-line{background:#8a2424}
-.ruvelo-errors .re-code i{display:inline-block;width:3.5em;color:#8c8f94;font-style:normal}
-.ruvelo-errors .re-facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
-.ruvelo-errors .re-facts dt{color:#646970}
-.ruvelo-errors .re-facts dd{margin:0;word-break:break-all}
-.ruvelo-errors .re-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:20px;align-items:start}
-@media (max-width:960px){.ruvelo-errors .re-columns{grid-template-columns:1fr}}
-.ruvelo-errors .re-actions{margin:12px 0}
-.ruvelo-errors .re-actions .button{margin-right:4px}
-</style>';
     }
 }

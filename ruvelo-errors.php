@@ -4,7 +4,7 @@
  * Plugin Name:       Ruvelo Errors
  * Plugin URI:        https://github.com/Ruvelo/wp-errors
  * Description:       Error tracking inside your WordPress site: PHP errors grouped by where they come from, with the trace, the request and the plugin or theme at fault. Your own database, no service, no JavaScript build.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 7.0
  * Requires PHP:      8.2
  * Author:            Ruvelo
@@ -21,7 +21,7 @@ use Ruvelo\WP\Errors\Plugin;
 
 defined('ABSPATH') || exit;
 
-define('RUVELO_ERRORS_VERSION', '0.1.0');
+define('RUVELO_ERRORS_VERSION', '0.2.0');
 define('RUVELO_ERRORS_FILE', __FILE__);
 
 require_once __DIR__.'/src/autoload.php';

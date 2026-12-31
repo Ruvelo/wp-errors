@@ -6,19 +6,20 @@ namespace Ruvelo\WP\Errors;
 
 defined('ABSPATH') || exit;
 
-// The plugin's own two tables: no WordPress API reads or writes them, and
+// The plugin's own tables: no WordPress API reads or writes them, and
 // their names come from $wpdb->prefix, never from input.
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 /**
- * The two tables: issues (one per distinct error) and occurrences (the
- * latest few times it happened, with their trace and request).
+ * The three tables: issues (one per distinct error), occurrences (the
+ * latest few times it happened, with their trace and request) and counts
+ * (how many times a day, for the trends).
  *
  * @phpstan-type IssueRow object{id: string, fingerprint: string, type: string, message: string, file: string, line: string, source_type: string, source_slug: string, source_name: string, source_version: string, status: string, occurrences: string, first_seen: string, last_seen: string, resolved_at: string|null, regressed_at: string|null, notify: string}
  */
 final class Store
 {
-    public const SCHEMA = '1';
+    public const SCHEMA = '2';
 
     public const OPEN = 'open';
 
@@ -26,7 +27,12 @@ final class Store
 
     public const IGNORED = 'ignored';
 
-    private const KEEP_PER_ISSUE = 20;
+    public const ALL = 'all';
+
+    public const KEEP_PER_ISSUE = 20;
+
+    /** The id of the issue the last write() went to. */
+    public int $lastIssue = 0;
 
     public static function issues(): string
     {
@@ -40,6 +46,13 @@ final class Store
         global $wpdb;
 
         return $wpdb->prefix.'ruvelo_errors_occurrences';
+    }
+
+    public static function counts(): string
+    {
+        global $wpdb;
+
+        return $wpdb->prefix.'ruvelo_errors_counts';
     }
 
     public static function install(): void
@@ -88,6 +101,16 @@ final class Store
   KEY created_at (created_at)
 ) {$charset};");
 
+        $counts = self::counts();
+
+        dbDelta("CREATE TABLE {$counts} (
+  issue_id bigint(20) unsigned NOT NULL,
+  day date NOT NULL,
+  count bigint(20) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY  (issue_id,day),
+  KEY day (day)
+) {$charset};");
+
         update_option('ruvelo_errors_schema', self::SCHEMA, true);
     }
 
@@ -95,6 +118,7 @@ final class Store
     {
         global $wpdb;
 
+        $wpdb->query('DROP TABLE IF EXISTS '.self::counts()); // phpcs:ignore WordPress.DB
         $wpdb->query('DROP TABLE IF EXISTS '.self::occurrences()); // phpcs:ignore WordPress.DB
         $wpdb->query('DROP TABLE IF EXISTS '.self::issues()); // phpcs:ignore WordPress.DB
         delete_option('ruvelo_errors_schema');
@@ -174,6 +198,9 @@ final class Store
             ));
         }
 
+        $this->lastIssue = $issue['id'];
+        $this->count($issue['id'], (string) $report['at'], (int) $report['count']);
+
         if ($issue['status'] === self::IGNORED) {
             return 'ignored';
         }
@@ -222,6 +249,109 @@ final class Store
         }
 
         return ['id' => (int) $row['id'], 'status' => (string) $row['status'], 'occurrences' => (int) $row['occurrences']];
+    }
+
+    /** Adds to the issue's count for the day, in UTC like every date stored. */
+    private function count(int $issueId, string $at, int $count): void
+    {
+        global $wpdb;
+
+        $counts = self::counts();
+        $day = substr($at, 0, 10);
+        $add = static fn () => $wpdb->query($wpdb->prepare("UPDATE {$counts} SET count = count + %d WHERE issue_id = %d AND day = %s", $count, $issueId, $day));
+
+        // Update first: most writes are for a day already counted. Two first writes at once: the second insert fails on the key, then updates.
+        if ($add() === 0 && $wpdb->insert($counts, ['issue_id' => $issueId, 'day' => $day, 'count' => $count], ['%d', '%s', '%d']) === false) {
+            $add();
+        }
+    }
+
+    /**
+     * Occurrences a day for the last $days days, oldest first, for each issue.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array<string, int>> issue id => (Y-m-d => count)
+     */
+    public static function daily(array $ids, int $days): array
+    {
+        global $wpdb;
+
+        $empty = [];
+
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $empty[gmdate('Y-m-d', time() - $i * DAY_IN_SECONDS)] = 0;
+        }
+
+        $series = array_fill_keys($ids, $empty);
+
+        if ($ids === []) {
+            return $series;
+        }
+
+        $counts = self::counts();
+        $in = implode(',', array_map('intval', $ids));
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT issue_id, day, count FROM {$counts} WHERE issue_id IN ({$in}) AND day >= %s", (string) array_key_first($empty)));
+
+        foreach ((array) $rows as $row) {
+            if (isset($series[(int) $row->issue_id][(string) $row->day])) {
+                $series[(int) $row->issue_id][(string) $row->day] = (int) $row->count;
+            }
+        }
+
+        return $series;
+    }
+
+    /** @return array<string, int> status => number of issues */
+    public static function statusCounts(): array
+    {
+        global $wpdb;
+
+        $issues = self::issues();
+        $counts = [self::OPEN => 0, self::RESOLVED => 0, self::IGNORED => 0];
+
+        foreach ((array) $wpdb->get_results("SELECT status, COUNT(*) AS n FROM {$issues} GROUP BY status") as $row) {
+            $counts[(string) $row->status] = (int) $row->n;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Resolves, ignores or reopens an issue, and says so to anything listening
+     * (the ruvelo_errors_issue_resolved, _ignored and _reopened actions).
+     */
+    public static function setStatus(int $id, string $to): bool
+    {
+        global $wpdb;
+
+        $fields = match ($to) {
+            self::RESOLVED => ['status' => self::RESOLVED, 'resolved_at' => gmdate('Y-m-d H:i:s')],
+            self::IGNORED => ['status' => self::IGNORED, 'notify' => 0],
+            self::OPEN => ['status' => self::OPEN, 'resolved_at' => null, 'regressed_at' => null],
+            default => null,
+        };
+
+        $issues = self::issues();
+        $from = $fields === null || $id < 1 ? null : $wpdb->get_var($wpdb->prepare("SELECT status FROM {$issues} WHERE id = %d", $id));
+
+        // Nothing to do for an issue already there, so no action fires twice.
+        if ($from === null || $from === $to || ! $wpdb->update($issues, $fields, ['id' => $id, 'status' => $from])) {
+            return false;
+        }
+
+        do_action('ruvelo_errors_issue_'.($to === self::OPEN ? 'reopened' : $to), $id);
+
+        return true;
+    }
+
+    /** Deletes an issue with its occurrences and counts. */
+    public static function delete(int $id): void
+    {
+        global $wpdb;
+
+        $wpdb->delete(self::occurrences(), ['issue_id' => $id], ['%d']);
+        $wpdb->delete(self::counts(), ['issue_id' => $id], ['%d']);
+        $wpdb->delete(self::issues(), ['id' => $id], ['%d']);
     }
 
     /** Only the latest occurrences of an issue are kept. */
@@ -295,6 +425,11 @@ final class Store
         $wpdb->query($wpdb->prepare("DELETE FROM {$occurrences} WHERE created_at < %s", $before));
         $wpdb->query($wpdb->prepare("DELETE FROM {$issues} WHERE status <> %s AND last_seen < %s", self::OPEN, $before));
         $wpdb->query("DELETE FROM {$occurrences} WHERE issue_id NOT IN (SELECT id FROM {$issues})");
+
+        // Counts are kept at least a month, for the 30-day trend.
+        $counts = self::counts();
+        $wpdb->query($wpdb->prepare("DELETE FROM {$counts} WHERE day < %s", gmdate('Y-m-d', time() - max($days, 31) * DAY_IN_SECONDS)));
+        $wpdb->query("DELETE FROM {$counts} WHERE issue_id NOT IN (SELECT id FROM {$issues})");
         // phpcs:enable
     }
 }

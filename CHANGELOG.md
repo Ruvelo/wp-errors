@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+0.2.0: the pages and tools of Ruvelo Errors for Laravel. One more table (daily counts), created by the first request after the update.
+
+### Added
+
+- **Trends**: each error's last 14 days as bars in the list, its last 30 days on its page, from a new table of counts a day.
+- **Search, filters and sorting**: search errors, messages, files and plugin names; an All tab; last seen in the last 24 hours, 7 or 30 days; by plugin or theme; latest or most frequent.
+- **The error page of Ruvelo Errors for Laravel**: occurrences, first and last seen, the version at fault and when it came back, the latest occurrences to pick from, the "caused by" chain, the trace with the plugin's or theme's frames open and runs of WordPress and other plugins folded away, and the details.
+- **Copy as Markdown**, in the same layout as Laravel's.
+- **"Back again"** on an error that came back after being resolved, in the list and on its page.
+- **Actions**: `ruvelo_errors_issue_created` and `ruvelo_errors_issue_regressed` (with the id and the report), `ruvelo_errors_issue_resolved`, `_ignored` and `_reopened` (with the id). Each fires once per change; a listener that fails costs nothing.
+- **WP-CLI**: `wp ruvelo-errors list`, `show`, `resolve`, `ignore`, `reopen`, `test` and `prune`.
+- **Site Health**: whether errors are recorded (tables, early capture) and alerts can go (recipients, alerts waiting on WP-Cron), and the plugin's settings in the Info tab.
+
+### Changed
+
+- The pages take the admin's colour scheme; their styles and script are files loaded on these pages only.
+- On a site in a language the plugin isn't translated into yet, times show as WordPress writes dates rather than "3 heures ago".
+- A table update is done by the first request of any kind, not the first admin page, so an automatic update never leaves errors unrecorded.
+
+## [0.1.0]
+
 First version, not released yet.
 
 ### Added

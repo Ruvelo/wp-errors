@@ -20,6 +20,18 @@ final class Plugin
         add_action(Notifier::HOOK, [Notifier::class, 'send']);
         add_action(Notifier::HOURLY, [Notifier::class, 'send']);
         add_action(self::PRUNE_HOOK, static fn () => Store::prune(self::days()));
+        add_filter('site_status_tests', [Health::class, 'tests']);
+        add_filter('debug_information', [Health::class, 'info']);
+
+        // A new table layout is put in place by the first request, whatever it is:
+        // until then nothing could be recorded, and an automatic update may see no admin for days.
+        if (get_option('ruvelo_errors_schema') !== Store::SCHEMA) {
+            add_action('init', [Store::class, 'install']);
+        }
+
+        if (defined('WP_CLI') && WP_CLI && class_exists('WP_CLI')) {
+            \WP_CLI::add_command('ruvelo-errors', Cli::class);
+        }
 
         if (is_admin()) {
             add_action('admin_init', [self::class, 'upgrade']);
