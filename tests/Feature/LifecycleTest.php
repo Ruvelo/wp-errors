@@ -33,7 +33,12 @@ final class LifecycleTest extends TestCase
         $this->assertStringContainsString('is_file(', $code);
 
         Plugin::deactivate();
-        $this->assertFileDoesNotExist($this->loader);
+
+        if (is_multisite()) {
+            $this->assertFileExists($this->loader, 'other sites of the network may still use it');
+        } else {
+            $this->assertFileDoesNotExist($this->loader);
+        }
     }
 
     public function test_a_loader_from_another_version_is_rewritten(): void

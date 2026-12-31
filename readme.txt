@@ -71,7 +71,11 @@ Fatal errors, uncaught exceptions, warnings and recoverable errors. Notices and 
 
 = What happens when I delete the plugin? =
 
-Its tables, settings, scheduled events and its must-use loader are deleted with it.
+Its tables, settings, scheduled events and its must-use loader are deleted with it, on every site of a network.
+
+= Does it work on multisite? =
+
+Yes. Each site keeps its own errors and settings, under Tools → Errors on that site. Network activated, each site is set up on its first visit. Deleting a site deletes its errors.
 
 == Changelog ==
 
@@ -84,6 +88,7 @@ Its tables, settings, scheduled events and its must-use loader are deleted with 
 * WP-CLI: wp ruvelo-errors list, show, resolve, ignore, reopen, test and prune.
 * Site Health checks that errors are recorded and alerts can go, and lists the settings.
 * After an update that changes the tables, the first request of any kind brings them up to date, so recording never waits for an admin to visit.
+* Multisite: every site of a network is set up, cleaned up and deleted properly, not only the main one.
 
 = 0.1.0 =
 * First version: PHP errors, warnings, uncaught exceptions and fatal errors grouped by where they come from, the plugin or theme at fault, trace with code, request, resolve/ignore/reopen, email alerts, pruning.

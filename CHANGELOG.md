@@ -25,6 +25,12 @@ All notable changes to this project are documented here. The format follows
 - On a site in a language the plugin isn't translated into yet, times show as WordPress writes dates rather than "3 heures ago".
 - A table update is done by the first request of any kind, not the first admin page, so an automatic update never leaves errors unrecorded.
 
+### Fixed
+
+- **Multisite**: each site of a network keeps its own errors, settings, daily clean-up and hourly alerts. A network activation now sets up every site on its first visit, not only the main one; deactivating on one site leaves the early loader the others share; deleting a site deletes its errors; deleting the plugin cleans every site.
+- `wp ruvelo-errors list --format=ids` prints the ids.
+- Copy as Markdown says "unknown source" rather than an empty name.
+
 ## [0.1.0]
 
 First version, not released yet.
