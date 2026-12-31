@@ -84,8 +84,9 @@ endif; ?><?php require __DIR__.'/badge.php'; ?></p>
 
 <dl class="errors-facts">
     <div><dt><?php esc_html_e('Occurrences', 'ruvelo-errors'); ?></dt><dd><?php echo esc_html(number_format_i18n((int) $issue->occurrences)); ?></dd></div>
-    <div><dt><?php esc_html_e('First seen', 'ruvelo-errors'); ?></dt><dd><?php echo esc_html(Page::date($issue->first_seen)); ?></dd></div>
-    <div><dt><?php esc_html_e('Last seen', 'ruvelo-errors'); ?></dt><dd><?php echo wp_kses(Page::when($issue->last_seen), Page::TIME_TAGS); ?></dd></div>
+    <?php foreach ([__('First seen', 'ruvelo-errors') => $issue->first_seen, __('Last seen', 'ruvelo-errors') => $issue->last_seen] as $label => $seen) : ?>
+        <div><dt><?php echo esc_html($label); ?></dt><dd><?php echo esc_html(Page::date($seen, 'j M Y')); ?><small><?php echo esc_html(Page::date($seen, (string) get_option('time_format'))); ?></small></dd></div>
+    <?php endforeach; ?>
     <?php if ($issue->source_version !== '') : ?><div><dt><?php
         echo esc_html($issue->source_name !== ''
             /* translators: %s: plugin or theme name */
